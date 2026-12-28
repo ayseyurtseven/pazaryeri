@@ -22,12 +22,18 @@ class MarketplaceSeeder extends Seeder
 
         $categories = collect();
 
-        for ($i = 1; $i <= 15; $i++) {
+        $categoryNames = [
+            'Giyim', 'Ayakkabı', 'Çanta', 'Takı', 'Saat', 'Aksesuar',
+            'Kozmetik', 'Parfüm', 'Elektronik', 'Ev Dekorasyonu',
+            'Mutfak', 'Kitap', 'Spor', 'Oyuncak', 'Diğer',
+        ];
+
+        foreach ($categoryNames as $index => $categoryName) {
             $categories->push(Category::create([
-                'name' => "Kategori $i",
-                'slug' => "kategori-$i",
+                'name' => $categoryName,
+                'slug' => Str::slug($categoryName),
                 'commission_rate' => 10,
-                'sort' => $i,
+                'sort' => $index + 1,
             ]));
         }
 
