@@ -17,5 +17,5 @@ test('authenticated users are redirected to their role dashboard', function () {
 
     $response = $this->get(route('dashboard'));
 
-    $response->assertRedirect(route('orders.index'));
+    $response->assertRedirect(route('account.index'));
 });
