@@ -1,1 +1,16 @@
-<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Siparişlerim | ARMA</title>@vite(['resources/css/app.css'])<style>body{background:#f5f0e9;color:#421c20;font-family:Georgia,serif}.wrap{max-width:950px;margin:45px auto;padding:20px}.card{background:white;border-radius:10px;padding:22px;margin:14px 0}.btn{display:inline-block;background:#421c20;color:white;padding:10px 16px;border-radius:6px;text-decoration:none}</style></head><body><main class="wrap"><a href="{{ route('home') }}">← ARMA</a><h1>Siparişlerim</h1>@forelse($orders as $order)<article class="card"><strong>{{ $order->order_number }}</strong><p>{{ \Carbon\Carbon::parse($order->created_at)->format('d.m.Y H:i') }} · {{ $order->payment_status === 'demo_paid' ? 'Demo ödeme tamamlandı' : $order->payment_status }}</p><h3>₺{{ number_format($order->total,2,',','.') }}</h3><a class="btn" href="{{ route('orders.show',$order->id) }}">Siparişi Gör</a></article>@empty<p>Henüz siparişin bulunmuyor.</p>@endforelse</main></body></html>
+<x-shop title="Siparişlerim">
+    <div class="site-container page">
+        <h1>Siparişlerim</h1>
+        @forelse ($orders as $order)
+            <a class="card" style="display:block" href="{{ route('orders.show', $order) }}">
+                <div class="row"><strong>{{ $order->order_number }}</strong><strong>{{ \App\Support\Money::format($order->total) }}</strong></div>
+                <p class="muted small" style="margin:4px 0 8px">{{ $order->created_at->format('d.m.Y H:i') }} · {{ $order->subOrders->sum(fn ($subOrder) => $subOrder->items->sum('quantity')) }} ürün</p>
+                @foreach ($order->subOrders as $subOrder) <x-status :status="$subOrder->status" /> @endforeach
+            </a>
+        @empty
+            <p>Henüz siparişin yok.</p>
+            <a class="primary-button" href="{{ route('catalog.index') }}">Alışverişe başla</a>
+        @endforelse
+        <div class="pager">{{ $orders->links() }}</div>
+    </div>
+</x-shop>

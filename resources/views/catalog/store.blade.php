@@ -1,1 +1,14 @@
-<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ $seller->store_name }} | ARMA</title>@vite(['resources/css/app.css'])<style>body{background:#f5f0e9;color:#421c20;font-family:Georgia,serif}.wrap{max-width:1100px;margin:40px auto;padding:20px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}.card{background:white;padding:18px;border-radius:12px}.card img{width:100%;height:180px;object-fit:cover}.card a{color:inherit}</style></head><body><main class="wrap"><a href="{{ route('home') }}">← ARMA</a><h1>{{ $seller->store_name }}</h1><p>{{ $seller->description }}</p><div class="grid">@foreach($products as $product)@php($variant=$product->variants->first())<article class="card"><a href="{{ route('products.show',$product->slug) }}"><img src="{{ $product->image_path ? asset('storage/'.$product->image_path) : 'https://images.unsplash.com/photo-1490312278390-ab64016e0aa9?w=600' }}"><h3>{{ $product->name }}</h3><p>₺{{ number_format((float)($variant?->price ?? 0),2,',','.') }}</p></a></article>@endforeach</div>{{ $products->links() }}</main></body></html>
+<x-shop :title="$seller->store_name">
+    <div class="site-container page">
+        <h1>{{ $seller->store_name }}</h1>
+        <p class="muted">{{ $seller->description }}</p>
+        <div class="product-grid">
+            @forelse ($products as $product)
+                <x-product-card :product="$product" />
+            @empty
+                <p>Bu mağazada henüz ürün yok.</p>
+            @endforelse
+        </div>
+        <div class="pager">{{ $products->links() }}</div>
+    </div>
+</x-shop>

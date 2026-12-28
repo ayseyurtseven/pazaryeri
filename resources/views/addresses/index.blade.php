@@ -1,1 +1,36 @@
-<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Adreslerim | ARMA</title>@vite(['resources/css/app.css'])<style>body{background:#f5f0e9;color:#421c20;font-family:Georgia,serif}.wrap{max-width:900px;margin:35px auto;padding:20px}.card{background:white;padding:20px;border-radius:12px;margin:15px 0}input,textarea{display:block;width:100%;padding:12px;margin:8px 0 14px;border:1px solid #ddd;border-radius:6px}button{background:#421c20;color:white;border:0;padding:10px 16px;border-radius:6px}</style></head><body><main class="wrap"><a href="{{ route('home') }}">← ARMA</a><h1>Adres Defterim</h1>@if(session('success'))<p>{{ session('success') }}</p>@endif<div class="card"><h2>Yeni adres ekle</h2><form method="POST" action="{{ route('addresses.store') }}">@csrf<label>Adres başlığı<input name="title" required placeholder="Ev, İş"></label><label>İl<input name="city" required></label><label>İlçe<input name="district" required></label><label>Açık adres<textarea name="full_address" required></textarea></label><label><input type="checkbox" name="is_default" value="1"> Varsayılan adres</label><button>Adresi kaydet</button></form></div>@foreach($addresses as $address)<article class="card"><strong>{{ $address->title }} @if($address->is_default) · Varsayılan @endif</strong><p>{{ $address->city }} / {{ $address->district }}</p><p>{{ $address->full_address }}</p><form method="POST" action="{{ route('addresses.destroy',$address) }}">@csrf @method('DELETE')<button>Sil</button></form></article>@endforeach</main></body></html>
+<x-shop title="Adreslerim">
+    <div class="site-container page" x-data>
+        <h1>Adreslerim</h1>
+        <div class="split">
+            <div>
+                @forelse ($addresses as $address)
+                    <article class="card">
+                        <div class="row"><h3>{{ $address->title }}</h3> @if ($address->is_default) <span class="badge ok">Varsayılan</span> @endif</div>
+                        <p>{{ $address->full_address }}<br>{{ $address->district }} / {{ $address->city }}</p>
+                        <details>
+                            <summary style="cursor:pointer">Düzenle</summary>
+                            <form class="line" method="POST" action="{{ route('addresses.update', $address) }}">
+                                @csrf @method('PATCH')
+                                <label class="field"><span>Başlık</span><input class="input" name="title" value="{{ $address->title }}" required></label>
+                                <x-address-fields :address="$address" />
+                                <label class="check"><input type="checkbox" name="is_default" value="1" @checked($address->is_default)><span>Varsayılan adres</span></label>
+                                <button class="primary-button">Kaydet</button>
+                            </form>
+                        </details>
+                        <form class="line" method="POST" action="{{ route('addresses.destroy', $address) }}">@csrf @method('DELETE')<button class="ghost-button danger">Sil</button></form>
+                    </article>
+                @empty
+                    <p class="muted">Kayıtlı adresin yok.</p>
+                @endforelse
+            </div>
+            <form class="card" method="POST" action="{{ route('addresses.store') }}">
+                @csrf
+                <h2>Yeni adres</h2>
+                <label class="field"><span>Başlık</span><input class="input" name="title" value="{{ old('title') }}" placeholder="Ev, iş" required></label>
+                <x-address-fields />
+                <label class="check"><input type="checkbox" name="is_default" value="1"><span>Varsayılan adres yap</span></label>
+                <button class="primary-button">Adresi kaydet</button>
+            </form>
+        </div>
+    </div>
+</x-shop>
