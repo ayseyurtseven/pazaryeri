@@ -33,6 +33,45 @@ class AdminController extends Controller
         return back()->with('success', 'Ürün onaylandı ve mağazada yayınlanabilir.');
     }
 
+    public function reports()
+    {
+        $this->ensureAdmin();
+        $paid = DB::table('orders')->whereIn('payment_status', ['demo_paid', 'paid', 'successful']);
+        $stats = [
+            'revenue' => (clone $paid)->sum('total'),
+            'orders' => (clone $paid)->count(),
+            'users' => DB::table('users')->count(),
+            'products' => DB::table('products')->where('status', 'approved')->count(),
+            'pending_reviews' => DB::table('reviews')->where('is_approved', false)->count(),
+        ];
+        $daily = (clone $paid)->selectRaw('DATE(created_at) as day, SUM(total) as revenue, COUNT(*) as orders')->where('created_at', '>=', now()->subDays(29))->groupBy('day')->orderBy('day')->get();
+        $topProducts = DB::table('order_items')->select('product_name')->selectRaw('SUM(quantity) as sold')->groupBy('product_name')->orderByDesc('sold')->limit(10)->get();
+        $pendingReviews = DB::table('reviews')->join('products', 'products.id', '=', 'reviews.product_id')->where('reviews.is_approved', false)->select('reviews.*', 'products.name as product_name')->latest('reviews.created_at')->limit(30)->get();
+        return view('admin.reports', compact('stats', 'daily', 'topProducts', 'pendingReviews'));
+    }
+
+    public function exportOrders()
+    {
+        $this->ensureAdmin();
+        $rows = DB::table('orders')->join('users', 'users.id', '=', 'orders.user_id')
+            ->select('orders.order_number', 'users.name', 'users.email', 'orders.subtotal', 'orders.discount', 'orders.shipping', 'orders.total', 'orders.payment_status', 'orders.created_at')
+            ->orderByDesc('orders.created_at')->get();
+        return response()->streamDownload(function () use ($rows) {
+            $out = fopen('php://output', 'w');
+            fprintf($out, chr(0xEF).chr(0xBB).chr(0xBF));
+            fputcsv($out, ['Sipariş No', 'Müşteri', 'E-posta', 'Ara Toplam', 'İndirim', 'Kargo', 'Toplam', 'Ödeme Durumu', 'Tarih']);
+            foreach ($rows as $row) fputcsv($out, (array) $row);
+            fclose($out);
+        }, 'arma-siparisler.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    public function approveReview(int $id)
+    {
+        $this->ensureAdmin();
+        DB::table('reviews')->where('id', $id)->update(['is_approved' => true, 'updated_at' => now()]);
+        return back()->with('success', 'Yorum yayınlandı.');
+    }
+
     public function reject(Request $request, $id)
     {
         $this->ensureAdmin();

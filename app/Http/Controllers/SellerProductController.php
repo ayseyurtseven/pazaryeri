@@ -14,7 +14,7 @@ class SellerProductController extends Controller
     {
         $seller = auth()->user()->seller;
 
-        abort_unless($seller, 403, 'Satıcı hesabınız bulunamadı.');
+        abort_unless($seller && auth()->user()->role === 'seller' && $seller->status === 'approved', 403, 'Onaylı satıcı hesabı gereklidir.');
 
         $categories = Category::orderBy('name')->get();
 
@@ -25,7 +25,7 @@ class SellerProductController extends Controller
     {
         $seller = auth()->user()->seller;
 
-        abort_unless($seller, 403, 'Satıcı hesabınız bulunamadı.');
+        abort_unless($seller && auth()->user()->role === 'seller' && $seller->status === 'approved', 403, 'Onaylı satıcı hesabı gereklidir.');
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',

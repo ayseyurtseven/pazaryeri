@@ -63,7 +63,7 @@
                     <div class="section-kicker">Senin için seçtiklerimiz</div>
                     <h2>Kategorileri Keşfet</h2>
                 </div>
-                <a href="#products" class="text-link">Tüm ürünleri gör →</a>
+                <a href="{{ route('catalog.index') }}" class="text-link">Tüm ürünleri gör →</a>
             </div>
 
             <div class="category-grid">

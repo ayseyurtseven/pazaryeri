@@ -101,7 +101,8 @@
                 <p>Stok: {{ $variant->stock }}</p>
             @endif
 
-            <p>Satıcı: {{ $product->seller?->store_name ?? 'ARMA Mağazası' }}</p>
+            <p>Satıcı: <a href="{{ route('stores.show', $product->seller?->slug ?? '') }}">{{ $product->seller?->store_name ?? 'ARMA Mağazası' }}</a></p>
+            @if($product->reviews->isNotEmpty())<section style="margin:22px 0"><h3>Müşteri yorumları</h3>@foreach($product->reviews as $review)<p><strong>{{ $review->user?->name }}</strong> · {{ $review->rating }}/5<br>{{ $review->comment }}</p>@endforeach</section>@endif
 
             @auth
                 @if($variant && $variant->stock > 0)

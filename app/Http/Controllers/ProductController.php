@@ -12,7 +12,8 @@ class ProductController extends Controller
             'variants',
             'category',
             'seller',
-            'seller.user'
+            'seller.user',
+            'reviews' => fn ($query) => $query->where('is_approved', true)->with('user')
         ])->where('slug', $slug)->where('status', 'approved')->firstOrFail();
 
         $variant = $product->variants->first();
