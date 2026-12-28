@@ -2,50 +2,59 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ApprovalStatus;
+use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
-use App\Models\Brand;
+use App\Models\ProductVariant;
+use App\Models\Seller;
+use App\Services\CatalogQuery;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 class CatalogController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, CatalogQuery $catalog): View
     {
-        $query = Product::query()->with(['category', 'brand', 'seller', 'variants', 'reviews'])
-            ->where('status', 'approved')
-            ->whereHas('variants', fn ($q) => $q->where('stock', '>', 0));
+        return $this->listing($request, $catalog);
+    }
 
-        if ($term = trim((string) $request->query('q'))) {
-            $query->where(function ($q) use ($term) {
-                $q->where('name', 'like', "%{$term}%")
-                    ->orWhere('description', 'like', "%{$term}%")
-                    ->orWhereHas('brand', fn ($brand) => $brand->where('name', 'like', "%{$term}%"));
-            });
+    public function category(Request $request, Category $category, CatalogQuery $catalog): View
+    {
+        return $this->listing($request, $catalog, $category);
+    }
+
+    private function listing(Request $request, CatalogQuery $catalog, ?Category $category = null): View
+    {
+        // ?q[]=x gibi bozuk adresler hata vermesin, yok sayılsın.
+        foreach (CatalogQuery::FILTERS as $key) {
+            if (is_array($request->query($key))) {
+                $request->query->remove($key);
+            }
         }
-        if ($request->filled('category')) $query->where('category_id', $request->integer('category'));
-        if ($request->filled('brand')) $query->where('brand_id', $request->integer('brand'));
-        if ($request->filled('min')) $query->whereHas('variants', fn ($q) => $q->where('price', '>=', $request->float('min')));
-        if ($request->filled('max')) $query->whereHas('variants', fn ($q) => $q->where('price', '<=', $request->float('max')));
-        match ($request->query('sort')) {
-            'price_asc' => $query->withMin('variants', 'price')->orderBy('variants_min_price'),
-            'price_desc' => $query->withMax('variants', 'price')->orderByDesc('variants_max_price'),
-            'popular' => $query->withCount('favorites')->orderByDesc('favorites_count'),
-            default => $query->latest(),
-        };
+
+        $filters = $request->only(CatalogQuery::FILTERS);
+        if ($category) {
+            $filters['kategori'] = $category->slug;
+        }
 
         return view('catalog.index', [
-            'products' => $query->paginate(24)->withQueryString(),
-            'categories' => Category::orderBy('sort')->orderBy('name')->get(),
-            'brands' => Brand::orderBy('name')->get(),
-            'filters' => $request->only(['q', 'category', 'brand', 'min', 'max', 'sort']),
+            'products' => $catalog->build($filters)->paginate(24)->withQueryString(),
+            'category' => $category?->load('parent'),
+            'brands' => Brand::query()->orderBy('name')->get(['name', 'slug']),
+            'colors' => ProductVariant::query()->whereNotNull('color')->distinct()->orderBy('color')->pluck('color'),
+            'sizes' => ProductVariant::query()->whereNotNull('size')->distinct()->orderBy('size')->pluck('size'),
+            'sorts' => CatalogQuery::SORTS,
         ]);
     }
 
-    public function store(string $slug)
+    public function store(string $slug): View
     {
-        $seller = \App\Models\Seller::where('slug', $slug)->where('status', 'approved')->firstOrFail();
-        $products = Product::with(['category', 'variants'])->where('seller_id', $seller->id)
-            ->where('status', 'approved')->latest()->paginate(24);
-        return view('catalog.store', compact('seller', 'products'));
+        $seller = Seller::query()->where('slug', $slug)->where('status', ApprovalStatus::Approved)->firstOrFail();
+
+        return view('catalog.store', [
+            'seller' => $seller,
+            'products' => Product::query()->visible()->forCards()->where('seller_id', $seller->id)->latest()->paginate(24),
+        ]);
     }
 }
