@@ -1,1 +1,30 @@
-<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Satıcı Paneli | ARMA</title>@vite(['resources/css/app.css'])<style>body{background:#f5f0e9;color:#421c20;font-family:Georgia,serif}.wrap{max-width:1050px;margin:40px auto;padding:20px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.card{background:white;padding:20px;border-radius:10px;margin:14px 0}.btn{display:inline-block;background:#421c20;color:white;padding:11px 17px;border-radius:6px;text-decoration:none}@media(max-width:600px){.stats{grid-template-columns:1fr}}</style></head><body><main class="wrap"><a href="{{ route('home') }}">← ARMA</a><h1>{{ $seller->store_name }} · Satıcı Paneli</h1><a class="btn" href="{{ route('seller.products.create') }}">+ Yeni Ürün Ekle</a> <a class="btn" href="{{ route('seller.orders.index') }}">Siparişlerimi Yönet</a><div class="stats">@foreach(['Toplam Ürün'=>$stats['products'],'Onay Bekleyen'=>$stats['pending'],'Yayındaki Ürün'=>$stats['approved']] as $label=>$value)<div class="card"><small>{{ $label }}</small><h2>{{ $value }}</h2></div>@endforeach</div><h2>Ürünlerim</h2>@forelse($products as $product)<article class="card"><strong>{{ $product->name }}</strong><p>Durum: {{ ['pending'=>'Onay bekliyor','approved'=>'Yayında','rejected'=>'Reddedildi'][$product->status] ?? $product->status }}</p></article>@empty<p>Henüz ürün eklemedin.</p>@endforelse</main></body></html>
+@use(App\Support\Money)
+<x-panel :title="$seller->store_name" area="seller">
+    <div class="stats">
+        @foreach (['Ciro (teslim edilen)' => $earnings['gross'], 'Komisyon kesintisi' => $earnings['commission'], 'Net kazanç' => $earnings['net'], 'Teslim bekleyen (net)' => $earnings['waiting']] as $label => $value)
+            <div class="card">{{ $label }}<strong>{{ Money::format(Money::toDecimal($value)) }}</strong></div>
+        @endforeach
+    </div>
+    <div class="stats">
+        <a class="card" href="{{ route('seller.products.index') }}">Ürün<strong>{{ $counts['products'] }}</strong></a>
+        <a class="card" href="{{ route('seller.products.index') }}">Onay bekleyen<strong>{{ $counts['pending'] }}</strong></a>
+        <a class="card" href="{{ route('seller.products.index') }}">Stoğu azalan<strong>{{ $counts['lowStock'] }}</strong></a>
+    </div>
+    <p><a class="primary-button" href="{{ route('seller.products.create') }}">Yeni ürün ekle</a></p>
+    <section class="card">
+        <h2>Aylık kazanç</h2>
+        <div class="table-wrap"><table class="table">
+            <thead><tr><th>Ay</th><th class="num">Ciro</th><th class="num">Komisyon</th><th class="num">Net</th><th>Ödeme</th></tr></thead>
+            <tbody>
+                @forelse ($earnings['months'] as $month => $row)
+                    @php($payout = $payouts->firstWhere('period', $month))
+                    <tr><td>{{ $month }}</td><td class="num">{{ Money::format(Money::toDecimal($row['gross'])) }}</td><td class="num">{{ Money::format(Money::toDecimal($row['commission'])) }}</td><td class="num">{{ Money::format(Money::toDecimal($row['net'])) }}</td>
+                        <td>{{ $payout?->paid_at ? $payout->paid_at->format('d.m.Y').' ödendi' : 'Bekliyor' }}</td></tr>
+                @empty
+                    <tr><td colspan="5">Teslim edilen siparişin olunca burada görünür.</td></tr>
+                @endforelse
+            </tbody>
+        </table></div>
+        <p class="muted small">Ciroya kargo ücreti dahildir. Kupon indirimlerini platform karşılar.</p>
+    </section>
+</x-panel>

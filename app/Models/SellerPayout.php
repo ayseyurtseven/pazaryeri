@@ -23,6 +23,7 @@ class SellerPayout extends Model
         'paid_at' => 'datetime',
     ];
 
+    /** @return BelongsTo<Seller, $this> */
     public function seller(): BelongsTo
     {
         return $this->belongsTo(Seller::class);

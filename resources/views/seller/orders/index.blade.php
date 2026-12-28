@@ -1,1 +1,32 @@
-<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Siparişler | ARMA</title>@vite(['resources/css/app.css'])<style>body{background:#f5f0e9;color:#421c20;font-family:Georgia,serif}.wrap{max-width:1000px;margin:35px auto;padding:20px}.card{background:#fff;padding:20px;border-radius:12px;margin:14px 0}input,select{padding:10px;border:1px solid #ddd;border-radius:6px}button{background:#421c20;color:white;padding:10px;border:0;border-radius:6px}</style></head><body><main class="wrap"><a href="{{ route('seller.dashboard') }}">← Satıcı paneli</a><h1>Siparişlerim</h1>@if(session('success'))<p>{{ session('success') }}</p>@endif@forelse($orders as $order)<article class="card"><h3>{{ $order->order_number }}</h3><p>Durum: {{ $order->status }} · {{ $order->created_at }}</p><form method="POST" action="{{ route('seller.orders.update',$order->id) }}">@csrf @method('PATCH')<select name="status"><option value="preparing">Hazırlanıyor</option><option value="shipped">Kargoya verildi</option><option value="delivered">Teslim edildi</option><option value="cancelled">İptal</option></select><input name="cargo_company" placeholder="Kargo firması"><input name="tracking_number" placeholder="Takip numarası"><button>Güncelle</button></form></article>@empty<p>Henüz siparişin yok.</p>@endforelse{{ $orders->links() }}</main></body></html>
+@use(App\Enums\SubOrderStatus)
+<x-panel title="Siparişler" area="seller">
+    @forelse ($subOrders as $subOrder)
+        <article class="card">
+            <div class="row"><strong>{{ $subOrder->order->order_number }}</strong><x-status :status="$subOrder->status" /></div>
+            <p class="muted small" style="margin:4px 0">{{ $subOrder->created_at->format('d.m.Y H:i') }} · Tutar: {{ \App\Support\Money::format($subOrder->subtotal) }} · Komisyon: {{ \App\Support\Money::format($subOrder->commission_amount) }}</p>
+            @foreach ($subOrder->items as $item) <div>{{ $item->product_name }} × {{ $item->quantity }}</div> @endforeach
+            @php($address = $subOrder->order->address)
+            <p class="small">{{ $address['full_name'] ?? '' }}, {{ $address['phone'] ?? '' }}<br>{{ $address['full_address'] ?? $address['address'] ?? '' }}, {{ $address['district'] ?? '' }} / {{ $address['city'] ?? '' }}</p>
+            @if ($subOrder->tracking_number) <p>{{ $subOrder->cargo_company }} · {{ $subOrder->tracking_number }}</p> @endif
+            <div class="row line" style="justify-content:flex-start" @if (! $subOrder->status->sellerTransitions()) hidden @endif>
+                @foreach ($subOrder->status->sellerTransitions() as $next)
+                    <form class="row" method="POST" action="{{ route('seller.orders.update', $subOrder) }}" @if ($next === SubOrderStatus::Cancelled) onsubmit="return confirm('Sipariş iptal edilip ödeme iade edilsin mi?')" @endif>
+                        @csrf @method('PATCH')
+                        <input type="hidden" name="status" value="{{ $next->value }}">
+                        @if ($next === SubOrderStatus::Shipped)
+                            <input class="input" style="width:170px" name="cargo_company" placeholder="Kargo firması" aria-label="Kargo firması" required>
+                            <input class="input" style="width:170px" name="tracking_number" placeholder="Takip numarası" aria-label="Takip numarası" required>
+                        @endif
+                        <button @class(['primary-button' => $next !== SubOrderStatus::Cancelled, 'ghost-button danger' => $next === SubOrderStatus::Cancelled])>{{ match ($next) {
+                            SubOrderStatus::Preparing => 'Hazırlamaya başla', SubOrderStatus::Shipped => 'Kargoya ver',
+                            SubOrderStatus::Delivered => 'Teslim edildi', default => 'İptal et',
+                        } }}</button>
+                    </form>
+                @endforeach
+            </div>
+        </article>
+    @empty
+        <p>Henüz siparişin yok.</p>
+    @endforelse
+    <div class="pager">{{ $subOrders->links() }}</div>
+</x-panel>

@@ -2,11 +2,27 @@
 
 namespace App\Providers;
 
+use App\Models\Banner;
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\Seller;
+use App\Models\User;
+use App\Payments\DemoPaymentGateway;
+use App\Payments\PaymentGateway;
+use App\Services\CartService;
+use App\Services\StorefrontCache;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use InvalidArgumentException;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -15,7 +31,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(PaymentGateway::class, fn () => match (config('marketplace.payment_gateway')) {
+            'demo' => new DemoPaymentGateway,
+            default => throw new InvalidArgumentException('Tanımsız ödeme sağlayıcısı: '.config('marketplace.payment_gateway')),
+        });
     }
 
     /**
@@ -24,6 +43,32 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureStorefront();
+
+        RateLimiter::for('api', fn (Request $request) => Limit::perMinute(60)->by((string) $request->ip()));
+    }
+
+    private function configureStorefront(): void
+    {
+        // Misafir sepeti girişte (ve kayıtta) kullanıcı sepetine birleşir.
+        Event::listen(Login::class, function (Login $event) {
+            if ($event->user instanceof User) {
+                app(CartService::class)->mergeGuestCart($event->user);
+            }
+        });
+
+        // Vitrini etkileyen bir kayıt değişince önbellek temizlenir.
+        foreach ([Product::class, Category::class, Banner::class, Seller::class] as $model) {
+            $model::saved(fn () => app(StorefrontCache::class)->flush());
+            $model::deleted(fn () => app(StorefrontCache::class)->flush());
+        }
+
+        View::composer('components.shop', function ($view) {
+            $view->with([
+                'menu' => app(StorefrontCache::class)->categoryTree(),
+                'cartCount' => app(CartService::class)->count(auth()->user()),
+            ]);
+        });
     }
 
     /**

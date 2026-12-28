@@ -20,6 +20,7 @@ erDiagram
     PRODUCTS ||--o{ CART_ITEMS : added
     PRODUCT_VARIANTS ||--o{ CART_ITEMS : selected
 
+    COUPONS ||--o{ ORDERS : applied
     ORDERS ||--o{ SUB_ORDERS : contains
     SELLERS ||--o{ SUB_ORDERS : receives
     SUB_ORDERS ||--o{ ORDER_ITEMS : contains
@@ -35,6 +36,7 @@ erDiagram
         bigint id PK
         string name
         string email
+        string phone
         string password
         string role
     }
@@ -57,6 +59,8 @@ erDiagram
         string status
         string tax_number
         string iban
+        decimal commission_rate
+        string rejection_reason
     }
 
     CATEGORIES {
@@ -84,6 +88,8 @@ erDiagram
         string slug
         text description
         string status
+        boolean is_active
+        timestamp deleted_at
     }
 
     PRODUCT_VARIANTS {
@@ -95,6 +101,7 @@ erDiagram
         decimal price
         decimal discount_price
         int stock
+        timestamp deleted_at
     }
 
     MEDIA {
@@ -126,6 +133,8 @@ erDiagram
         string type
         decimal value
         decimal min_total
+        timestamp starts_at
+        timestamp ends_at
         int usage_limit
         int used_count
         boolean is_active
@@ -141,6 +150,10 @@ erDiagram
         decimal shipping
         decimal total
         string payment_status
+        string checkout_token
+        bigint coupon_id FK
+        string coupon_code
+        decimal refunded_total
     }
 
     SUB_ORDERS {
@@ -151,6 +164,10 @@ erDiagram
         string cargo_company
         string tracking_number
         decimal commission_amount
+        decimal subtotal
+        decimal discount
+        decimal shipping
+        timestamp delivered_at
     }
 
     ORDER_ITEMS {
@@ -160,6 +177,7 @@ erDiagram
         string product_name
         decimal price
         int quantity
+        decimal commission_amount
     }
 
     PAYMENTS {
@@ -169,6 +187,7 @@ erDiagram
         string transaction_id
         decimal amount
         string status
+        json raw_response
     }
 
     RETURNS {
@@ -177,21 +196,28 @@ erDiagram
         text reason
         string status
         decimal refund_amount
+        string seller_note
+        timestamp resolved_at
     }
 
     REVIEWS {
         bigint id PK
         bigint user_id FK
         bigint product_id FK
+        bigint order_item_id FK
         int rating
         text comment
+        boolean is_approved
     }
 
     SELLER_PAYOUTS {
         bigint id PK
         bigint seller_id FK
-        decimal amount
-        string status
+        string period
+        decimal gross
+        decimal commission
+        decimal net
+        timestamp paid_at
     }
 
     BANNERS {

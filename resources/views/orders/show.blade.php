@@ -1,1 +1,60 @@
-<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sipariş Detayı | ARMA</title>@vite(['resources/css/app.css'])<style>body{background:#f5f0e9;color:#421c20;font-family:Georgia,serif}.wrap{max-width:850px;margin:45px auto;padding:20px}.card{background:white;padding:25px;border-radius:12px;margin:18px 0}.success{background:#e8eee4;padding:15px;border-radius:8px}</style></head><body><main class="wrap"><a href="{{ route('orders.index') }}">← Siparişlerim</a><h1>Sipariş alındı ♡</h1><div class="success">{{ session('success','Siparişin başarıyla oluşturuldu.') }}</div><section class="card"><p>Sipariş numarası</p><h2>{{ $order->order_number }}</h2><p>Durum: Hazırlanıyor</p>@foreach($items as $item)<div style="border-bottom:1px solid #ddd;padding:12px 0"><p>{{ $item->product_name }} × {{ $item->quantity }} — ₺{{ number_format($item->price*$item->quantity,2,',','.') }}</p><p>Durum: {{ $item->sub_order_status }} @if($item->cargo_company) · {{ $item->cargo_company }} @endif @if($item->tracking_number) · Takip: {{ $item->tracking_number }} @endif</p>@if($item->sub_order_status === 'delivered')@if(!$item->return_status)<form method="POST" action="{{ route('returns.store',$item->id) }}">@csrf<textarea name="reason" required minlength="10" maxlength="1500" placeholder="İade nedenini yaz (en az 10 karakter)"></textarea><button type="submit">İade talebi oluştur</button></form>@endif<form method="POST" action="{{ route('reviews.store',$item->id) }}">@csrf<label>Puan <select name="rating"><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></label><textarea name="comment" placeholder="Ürün hakkındaki yorumun"></textarea><button type="submit">Yorum gönder</button></form>@endif</div>@endforeach<hr><h2>Toplam: ₺{{ number_format($order->total,2,',','.') }}</h2><small>Bu sipariş demo amaçlıdır; gerçek ödeme alınmamıştır.</small></section><a href="{{ route('home') }}">Alışverişe devam et</a></main></body></html>
+@use(App\Enums\SubOrderStatus)
+@use(App\Support\Money)
+<x-shop :title="$order->order_number">
+    <div class="site-container page">
+        <p class="small"><a class="text-link" href="{{ route('orders.index') }}">Siparişlerim</a></p>
+        <h1>{{ $order->order_number }}</h1>
+        <div class="split">
+            <div>
+                @foreach ($order->subOrders as $subOrder)
+                    <section class="card">
+                        <div class="row"><h2 style="margin:0">{{ $subOrder->seller->store_name }}</h2><x-status :status="$subOrder->status" /></div>
+                        @if ($subOrder->tracking_number)
+                            <p>Kargo: {{ $subOrder->cargo_company }} · Takip no: <strong>{{ $subOrder->tracking_number }}</strong></p>
+                        @endif
+                        @foreach ($subOrder->items as $item)
+                            <div class="line">
+                                <div class="row"><strong>{{ $item->product_name }} × {{ $item->quantity }}</strong><span>{{ Money::format(Money::toDecimal(Money::toKurus($item->price) * $item->quantity)) }}</span></div>
+                                @if ($item->returnRequest)
+                                    <p>İade talebi: <x-status :status="$item->returnRequest->status" /> {{ $item->returnRequest->seller_note }}</p>
+                                @endif
+                                @if ($subOrder->status === SubOrderStatus::Delivered)
+                                    @if (! $item->returnRequest && $subOrder->delivered_at?->addDays(config('marketplace.return_window_days'))->isFuture())
+                                        <details style="margin-top:10px"><summary style="cursor:pointer">İade talebi aç</summary>
+                                            <form method="POST" action="{{ route('returns.store', $item) }}" style="margin-top:10px">@csrf
+                                                <label class="field"><span>İade nedeni</span><textarea class="input" name="reason" minlength="10" maxlength="1500" required></textarea></label>
+                                                <button class="ghost-button">Talebi gönder</button>
+                                            </form>
+                                        </details>
+                                    @endif
+                                    <details style="margin-top:10px"><summary style="cursor:pointer">{{ $item->review ? 'Yorumunu düzenle' : 'Yorum yaz' }}</summary>
+                                        <form method="POST" action="{{ route('reviews.store', $item) }}" style="margin-top:10px">@csrf
+                                            <label class="field"><span>Puan</span><select class="input" name="rating">@foreach ([5, 4, 3, 2, 1] as $rating)<option value="{{ $rating }}" @selected($item->review?->rating === $rating)>{{ $rating }}</option>@endforeach</select></label>
+                                            <label class="field"><span>Yorum</span><textarea class="input" name="comment" maxlength="2000">{{ $item->review?->comment }}</textarea></label>
+                                            <button class="ghost-button">Gönder</button>
+                                        </form>
+                                    </details>
+                                @endif
+                            </div>
+                        @endforeach
+                        @if ($subOrder->status === SubOrderStatus::Pending)
+                            <form class="line" method="POST" action="{{ route('orders.cancel', $subOrder) }}" onsubmit="return confirm('Bu mağazanın siparişini iptal etmek istiyor musun?')">@csrf<button class="ghost-button danger">İptal et</button></form>
+                        @endif
+                    </section>
+                @endforeach
+            </div>
+            <aside class="card stack">
+                <h2>Özet</h2>
+                <x-status :status="$order->payment_status" />
+                <div class="row"><span>Ara toplam</span><span>{{ Money::format($order->subtotal) }}</span></div>
+                <div class="row"><span>Kargo</span><span>{{ (float) $order->shipping ? Money::format($order->shipping) : 'Ücretsiz' }}</span></div>
+                @if ((float) $order->discount) <div class="row"><span>İndirim {{ $order->coupon_code ? "({$order->coupon_code})" : '' }}</span><span>-{{ Money::format($order->discount) }}</span></div> @endif
+                <div class="row line"><strong>Toplam</strong><strong>{{ Money::format($order->total) }}</strong></div>
+                @if ((float) $order->refunded_total) <div class="row"><span>İade edilen</span><span>{{ Money::format($order->refunded_total) }}</span></div> @endif
+                <div class="line"><h3>Teslimat adresi</h3>
+                    {{ $order->address['full_name'] ?? '' }}<br>{{ $order->address['full_address'] ?? $order->address['address'] ?? '' }}<br>{{ $order->address['district'] ?? '' }} / {{ $order->address['city'] ?? '' }}
+                </div>
+            </aside>
+        </div>
+    </div>
+</x-shop>

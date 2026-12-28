@@ -22,6 +22,13 @@ class DeleteUserForm extends Component
             'password' => $this->currentPasswordRules(),
         ]);
 
+        // Sipariş ve mağaza kayıtları muhasebe için korunur; bunlar varken hesap silinemez.
+        if (Auth::user()->orders()->exists() || Auth::user()->seller()->exists()) {
+            $this->addError('password', 'Siparişi veya mağazası olan hesaplar silinemez. Lütfen destek ile iletişime geç.');
+
+            return;
+        }
+
         tap(Auth::user(), $logout(...))->delete();
 
         $this->redirect('/', navigate: true);

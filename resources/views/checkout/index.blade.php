@@ -1,1 +1,55 @@
-<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ödeme | ARMA</title>@vite(['resources/css/app.css'])<style>body{margin:0;background:#f5f0e9;color:#421c20;font-family:Georgia,serif}.wrap{max-width:1050px;margin:45px auto;padding:20px}.card{background:#fffdf9;border:1px solid #e8ded4;border-radius:14px;padding:28px;margin:18px 0}.grid{display:grid;grid-template-columns:1.3fr .7fr;gap:24px}label{display:block;margin:15px 0 7px}input,textarea{width:100%;box-sizing:border-box;padding:13px;border:1px solid #dfd2c8;border-radius:7px;font:16px Georgia}button,.link{display:inline-block;background:#421c20;color:white;border:0;border-radius:7px;padding:14px 22px;text-decoration:none;cursor:pointer}.muted{color:#8b7770}.error{color:#a12b2b}@media(max-width:700px){.grid{grid-template-columns:1fr}}</style></head><body><main class="wrap"><a class="muted" href="{{ route('cart.index') }}">← Sepete dön</a><h1>Siparişi Tamamla</h1><p class="muted">Bu proje eğitim amaçlıdır. Gerçek ödeme veya kart bilgisi alınmaz.</p>@if($errors->any())<div class="card error">@foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif<div class="grid"><section class="card"><h2>Teslimat Bilgileri</h2>@if($addresses->isNotEmpty())<p>Kayıtlı adresler: @foreach($addresses as $saved)<button type="button" onclick="document.querySelector('[name=city]').value=@js($saved->city);document.querySelector('[name=district]').value=@js($saved->district);document.querySelector('[name=address]').value=@js($saved->full_address)">{{ $saved->title }}</button> @endforeach</p>@endif<form method="POST" action="{{ route('checkout.place') }}">@csrf<input type="hidden" name="checkout_token" value="{{ $checkoutToken }}"><label>Ad Soyad</label><input name="full_name" value="{{ old('full_name', auth()->user()->name) }}" required><label>Telefon</label><input name="phone" value="{{ old('phone') }}" required><label>İl</label><input name="city" value="{{ old('city') }}" required><label>İlçe</label><input name="district" value="{{ old('district') }}" required><label>Açık adres</label><textarea name="address" rows="4" required>{{ old('address') }}</textarea><p class="muted">Ödeme yöntemi: Demo ödeme (gerçek tahsilat yapılmaz).</p><button type="submit">Siparişi Onayla →</button></form></section><aside class="card"><h2>Sipariş Özeti</h2>@foreach($items as $item)<p>{{ $item->name }} × {{ $item->quantity }} <strong style="float:right">₺{{ number_format($item->price*$item->quantity,2,',','.') }}</strong></p>@endforeach<hr><h2>Toplam <span style="float:right">₺{{ number_format($total,2,',','.') }}</span></h2></aside></div></main></body></html>
+@php($selected = old('address_id', $addresses->first()?->id ?? 'new'))
+<x-shop title="Ödeme">
+    <div class="site-container page">
+        <h1>Ödeme</h1>
+        <form method="POST" action="{{ route('checkout.place') }}" class="split" x-data="{ address: @js((string) $selected), sending: false }" x-on:submit="sending = true">
+            @csrf
+            <input type="hidden" name="checkout_token" value="{{ $checkoutToken }}">
+            <div>
+                <section class="card">
+                    <h2>Teslimat</h2>
+                    <div class="form-grid">
+                        <label class="field"><span>Ad soyad</span><input class="input" name="full_name" value="{{ old('full_name', auth()->user()->name) }}" autocomplete="name" required></label>
+                        <label class="field"><span>Telefon</span><input class="input" type="tel" name="phone" value="{{ old('phone', auth()->user()->phone) }}" autocomplete="tel" required></label>
+                    </div>
+                    @foreach ($addresses as $address)
+                        <label class="check">
+                            <input type="radio" name="address_id" value="{{ $address->id }}" x-model="address" @checked((string) $selected === (string) $address->id)>
+                            <span><strong>{{ $address->title }}</strong><br>{{ $address->full_address }}, {{ $address->district }} / {{ $address->city }}</span>
+                        </label>
+                    @endforeach
+                    <label class="check"><input type="radio" name="address_id" value="new" x-model="address" @checked($selected === 'new')><span>Yeni adres gir</span></label>
+                    <div x-show="address === 'new'" @if ($selected !== 'new') style="display:none" @endif>
+                        <x-address-fields required="address === 'new'" />
+                        <label class="check"><input type="checkbox" name="save_address" value="1" checked><span>Bu adresi kaydet</span></label>
+                    </div>
+                </section>
+                <section class="card">
+                    <h2>Ödeme yöntemi</h2>
+                    <p class="muted">Demo ödeme: gerçek para çekilmez, kart bilgisi istenmez.</p>
+                    <label class="check"><input type="radio" name="demo_card" value="success" checked><span>Test kartı (ödeme başarılı olur)</span></label>
+                    <label class="check"><input type="radio" name="demo_card" value="fail"><span>Test kartı (banka reddeder)</span></label>
+                </section>
+            </div>
+            <aside class="card stack">
+                <h2>Sipariş özeti</h2>
+                @foreach ($groups as $items)
+                    <div class="line">
+                        <strong>{{ $items->first()->product->seller->store_name }}</strong>
+                        @foreach ($items as $item)
+                            <div class="row small"><span>{{ $item->product->name }} ({{ $item->variant->label() }}) × {{ $item->quantity }}</span></div>
+                        @endforeach
+                    </div>
+                @endforeach
+                <div class="line"></div>
+                <x-totals :totals="$totals" :coupon="$coupon" />
+                <details class="line">
+                    <summary style="cursor:pointer">Mesafeli satış sözleşmesi</summary>
+                    <p class="small">Bu metin eğitim amaçlı bir örnektir ve hukuki geçerliliği yoktur. Alıcı, ürünleri teslim aldıktan sonra {{ config('marketplace.return_window_days') }} gün içinde iade talebi açabilir. Ürünleri ilgili satıcı gönderir.</p>
+                </details>
+                <label class="check"><input type="checkbox" name="contract" value="1" required><span>Mesafeli satış sözleşmesini okudum, onaylıyorum.</span></label>
+                <button class="primary-button" style="width:100%" type="submit" x-bind:disabled="sending">Siparişi tamamla</button>
+            </aside>
+        </form>
+    </div>
+</x-shop>

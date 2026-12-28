@@ -1,17 +1,14 @@
 <?php
+
 namespace App\Http\Controllers;
 
-use App\Models\Product;
+use App\Services\StorefrontCache;
+use Illuminate\View\View;
 
 class HomeController extends Controller
 {
-    public function index()
+    public function index(StorefrontCache $storefront): View
     {
-        $products = Product::with(['variants', 'category', 'seller'])
-            ->where('status', 'approved')
-            ->latest()
-            ->get();
-
-        return view('welcome', compact('products'));
+        return view('welcome', [...$storefront->home(), 'categories' => $storefront->categoryTree()]);
     }
 }

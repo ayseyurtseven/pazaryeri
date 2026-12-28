@@ -1,1 +1,33 @@
-<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Yönetim Paneli | ARMA</title>@vite(['resources/css/app.css'])<style>body{background:#f5f0e9;color:#421c20;font-family:Georgia,serif}.wrap{max-width:1100px;margin:40px auto;padding:20px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}.card{background:#fff;padding:20px;border-radius:10px;margin:15px 0}.btn{background:#421c20;color:white;border:0;padding:10px 15px;border-radius:6px;cursor:pointer}.reject{background:#914747}.muted{color:#8b7770}</style></head><body><main class="wrap"><a href="{{ route('home') }}">← ARMA</a><h1>Yönetim Paneli</h1><p class="muted">Ürünleri incele, mağaza içeriklerini yönet.</p>@if(session('success'))<p class="card">{{ session('success') }}</p>@endif<div class="stats">@foreach(['Toplam Ürün'=>$stats['products'],'Onay Bekleyen'=>$stats['pending'],'Sipariş'=>$stats['orders'],'Kullanıcı'=>$stats['users']] as $label=>$value)<div class="card"><small>{{ $label }}</small><h2>{{ $value }}</h2></div>@endforeach</div><p><a href="{{ route('admin.reports') }}">Platform raporlarını görüntüle →</a></p><h2>Onay Bekleyen Ürünler</h2>@forelse($pendingProducts as $product)<article class="card"><h3>{{ $product->name }}</h3><p>{{ $product->store_name }} · {{ $product->description }}</p><form style="display:inline" method="POST" action="{{ route('admin.products.approve',$product->id) }}">@csrf<button class="btn">Onayla</button></form><form style="display:inline" method="POST" action="{{ route('admin.products.reject',$product->id) }}">@csrf<button class="btn reject">Reddet</button></form></article>@empty<p class="card">Onay bekleyen ürün yok. ✨</p>@endforelse</main></body></html>
+@use(App\Support\Money)
+<x-panel title="Yönetim paneli">
+    <div class="stats">
+        <div class="card">Ödenmiş ciro<strong>{{ Money::format($stats['revenue']) }}</strong></div>
+        <div class="card">Bugünkü ciro<strong>{{ Money::format($stats['todayRevenue']) }}</strong></div>
+        <div class="card">Ödenmiş sipariş<strong>{{ $stats['orders'] }}</strong></div>
+        <div class="card">Komisyon geliri<strong>{{ Money::format($stats['commission']) }}</strong></div>
+        <div class="card">İade edilen<strong>{{ Money::format($stats['refunded']) }}</strong></div>
+        <div class="card">Yeni üye (7 gün)<strong>{{ $stats['newUsers'] }}</strong></div>
+    </div>
+    <div class="stats">
+        <a class="card" href="{{ route('admin.sellers') }}">Bekleyen satıcı<strong>{{ $waiting['sellers'] }}</strong></a>
+        <a class="card" href="{{ route('admin.products') }}">Bekleyen ürün<strong>{{ $waiting['products'] }}</strong></a>
+        <a class="card" href="{{ route('admin.reviews') }}">Bekleyen yorum<strong>{{ $waiting['reviews'] }}</strong></a>
+    </div>
+    <section class="card">
+        <h2>Son 30 günün cirosu</h2>
+        @php($max = max(1, $daily->max('revenue')))
+        <div class="bars" role="img" aria-label="Son 30 günün günlük cirosu, en yüksek gün {{ Money::format($max) }}">
+            @foreach ($daily as $row)
+                <div style="height:{{ round($row['revenue'] / $max * 100, 1) }}%" title="{{ \Carbon\Carbon::parse($row['day'])->format('d.m') }}: {{ Money::format($row['revenue']) }}, {{ $row['orders'] }} sipariş"></div>
+            @endforeach
+        </div>
+        <div class="row small muted"><span>{{ \Carbon\Carbon::parse($daily->first()['day'])->format('d.m') }}</span><span>En yüksek gün: {{ Money::format($daily->max('revenue')) }}</span><span>{{ \Carbon\Carbon::parse($daily->last()['day'])->format('d.m') }}</span></div>
+    </section>
+    <section class="card">
+        <h2>En çok satan 10 ürün</h2>
+        <div class="table-wrap"><table class="table">
+            <thead><tr><th>Ürün</th><th class="num">Adet</th><th class="num">Tutar</th></tr></thead>
+            <tbody>@foreach ($topProducts as $row)<tr><td>{{ $row->name }}</td><td class="num">{{ $row->sold }}</td><td class="num">{{ Money::format($row->revenue) }}</td></tr>@endforeach</tbody>
+        </table></div>
+    </section>
+</x-panel>

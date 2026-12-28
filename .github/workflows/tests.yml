@@ -11,21 +11,24 @@ jobs:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
-          extensions: mbstring, pdo_sqlite, sqlite3, fileinfo
+          php-version: '8.4' # composer.lock paketleri PHP 8.4 ister
+          extensions: mbstring, pdo_sqlite, sqlite3, fileinfo, gd, exif
           coverage: none
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install PHP dependencies
+      - name: PHP paketleri
         run: composer install --no-interaction --prefer-dist
-      - name: Install frontend dependencies
+      - name: Arayüz paketleri
         run: npm ci
-      - name: Prepare environment
+      - name: Ortam dosyası
         run: cp .env.example .env && php artisan key:generate
+      # Testler sayfaları açtığı için derleme testlerden önce gelmeli.
+      - name: Arayüzü derle
+        run: npm run build
       - name: Pint
         run: vendor/bin/pint --test
-      - name: Tests
+      - name: Larastan
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+      - name: Testler
         run: php artisan test
-      - name: Build assets
-        run: npm run build
