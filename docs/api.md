@@ -1,30 +1,33 @@
 # ARMA REST API v1
 
-Base URL: `/api/v1`
+Adres: `/api/v1` · Sınır: dakikada 60 istek, giriş için dakikada 10 · Hatalar: `{ "message": "..." }`, doğrulama hatalarında ayrıca `errors`.
 
-## Public endpoints
+## Herkese açık
 
-- `GET /products?per_page=20` — approved products with category, brand and variants. `per_page` is limited to 1–50.
-- `GET /categories` — categories and child categories.
-- `POST /auth/login` — JSON body `{ "email": "...", "password": "..." }`; returns a bearer token.
+| İstek | Açıklama |
+|---|---|
+| `GET /products` | Ürünler. Filtreler: `q, kategori, marka, min, max, renk, beden, puan, sirala, per_page (1-50), page` |
+| `GET /products/{slug}` | Ürün detayı |
+| `GET /categories` | Kategori ağacı |
+| `POST /auth/login` | `{ "email", "password" }` gönderilir, `token` döner |
 
-## Authenticated endpoints
+`sirala`: `yeni`, `fiyat-artan`, `fiyat-azalan`, `cok-degerlendirilen`
 
-Send `Authorization: Bearer <token>`.
+## Token isteyenler
 
-- `GET /auth/me` — current account.
-- `GET /orders` — orders belonging to the authenticated customer.
+Başlık: `Authorization: Bearer TOKEN`
 
-Tokens are stored as SHA-256 hashes in `api_tokens`; never store or publish the returned plaintext token. Login is rate-limited. Revoke a token by deleting its row from `api_tokens`.
+| İstek | Açıklama |
+|---|---|
+| `GET /auth/me` | Hesap bilgisi |
+| `POST /auth/logout` | Token'ı iptal eder |
+| `GET /cart` | Sepet ve toplamlar |
+| `POST /cart` | `{ "variant_id", "quantity" }` |
+| `PATCH /cart/{id}` | `{ "quantity" }` |
+| `DELETE /cart/{id}` | Satırı siler |
+| `GET /orders` | Siparişler |
+| `GET /orders/{order_number}` | Sipariş detayı |
 
-## Example
+Token'lar veritabanında yalnızca SHA-256 özeti olarak saklanır.
 
-```bash
-curl http://127.0.0.1:8000/api/v1/products
-curl -X POST http://127.0.0.1:8000/api/v1/auth/login \
-  -H 'Content-Type: application/json' \
-  -d '{"email":"musteri1@example.com","password":"Password123!"}'
-curl http://127.0.0.1:8000/api/v1/orders -H 'Authorization: Bearer TOKEN'
-```
-
-Errors use JSON `message` fields and standard HTTP status codes.
+Postman: `docs/arma.postman_collection.json` dosyasını içe aktarın. "Giriş" isteği token'ı kendisi kaydeder.

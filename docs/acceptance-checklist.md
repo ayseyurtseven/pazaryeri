@@ -1,36 +1,31 @@
-# ARMA Final Demo Acceptance Checklist
+# Kabul kriterleri
 
-## Customer
-- [ ] Register, login, password reset, email verification
-- [ ] Search, category/brand/price filters and sorting
-- [ ] Product detail, variant and stock display
-- [ ] Favorites and saved addresses
-- [ ] Cart quantity validation and coupon edge cases
-- [ ] Checkout creates one parent order and one sub-order per seller
-- [ ] Repeated checkout submission does not duplicate the order
-- [ ] Customer can only view own orders
-- [ ] Delivered item can be reviewed / return requested within 14 days
+Durum: ✅ yapıldı ve test edildi · 🟡 alternatifle yapıldı, hoca onayı gerekir · ❌ eksik
 
-## Seller
-- [ ] Seller application and admin approval
-- [ ] Seller can only manage own products and sub-orders
-- [ ] Product approval workflow
-- [ ] Shipment carrier and tracking number can be saved
-- [ ] Invalid status transitions are rejected
-- [ ] Seller commission and payout totals reconcile
+| Hafta | Konu | Durum | Not |
+|---|---|---|---|
+| 1 | Migration, seeder (1 admin, 5 satıcı, 20 müşteri, 15 kategori, 100 ürün) | ✅ | `migrate:fresh --seed` SQLite ve MySQL 8'de çalışır |
+| 1 | `main` dalı, etiketler, Kanban panosu | ❌ | GitHub'da ekip tarafından yapılmalı |
+| 2 | Kayıt, giriş, roller, 403, kategori yönetimi, Türkçe hatalar | ✅ | |
+| 2 | spatie/laravel-permission | 🟡 | PDF'teki alternatif kullanıldı: rol + middleware + Policy |
+| 3 | Vitrin, varyant seçimi (Livewire), çoklu görsel, küçük resim | ✅ | |
+| 4 | Arama, öneri, URL'de saklanan filtreler, satıcı başvurusu, ürün yönetimi | ✅ | MySQL'de FULLTEXT kullanılır |
+| 5 | Misafir sepeti, satıcı başına kargo, favori, adres, kupon | ✅ | İl listeden seçilir, ilçe elle yazılır |
+| 6 | 1 sipariş + satıcı başına alt sipariş, stok kilidi, çift gönderim koruması | ✅ | |
+| 6 | iyzico sandbox ve 3D Secure | ❌ | Demo ödeme var. iyzico test anahtarları gerekir |
+| 7 | Durum geçişleri, kargo, bildirim, 14 gün iade, onaylı yorum | ✅ | |
+| 8 | Yönetim paneli, komisyon, raporlar, CSV, hakediş | ✅ | |
+| 8 | Filament | 🟡 | PDF'teki alternatif kullanıldı: kendi Blade panelimiz |
+| 9 | REST API, sayfalama, hız sınırı, önbellek, 15'ten az sorgu | ✅ | |
+| 9 | Laravel Sanctum | ❌ | Kendi token yapımız kullanılıyor, Sanctum'a geçilmeli |
+| 9 | Scout / Meilisearch, yazım hatasına toleranslı arama | ❌ | |
+| 10 | 40+ test, Pint, GitHub Actions | ✅ | |
+| 10 | Canlı yayın, HTTPS, proje raporu, sunum | ❌ | Ekip tarafından yapılmalı |
 
-## Admin
-- [ ] Product / seller / review approval
-- [ ] Category, brand, coupon and banner management
-- [ ] Revenue and order reports reconcile to paid orders
-- [ ] CSV export
+## Final demosu
 
-## Engineering
-- [ ] 40+ Pest tests pass
-- [ ] Pint and Larastan pass
-- [ ] API docs and Postman collection
-- [ ] GitHub Actions green
-- [ ] Production `.env`, HTTPS, queue worker, schedule and storage configured
-- [ ] Mobile viewport review and final demo rehearsal
-
-> Mark each item only after it has been exercised in the target environment.
+- [ ] Yeni müşteri olarak kayıt ol
+- [ ] İki farklı mağazadan ürün al (ör. Keten Gömlek ve Kare Kasa Saat)
+- [ ] `satici1@example.com` ile siparişi hazırla ve kargola
+- [ ] Müşteri olarak takip numarasını gör
+- [ ] `admin@example.com` ile ciroyu göster

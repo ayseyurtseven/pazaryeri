@@ -1,67 +1,89 @@
-# ARMA — Çok Satıcılı E-Ticaret Pazaryeri
+# ARMA: Çok Satıcılı E-Ticaret Pazaryeri
 
-ARMA, Laravel 13, PHP 8.3+, MySQL ve Blade/Livewire altyapısıyla hazırlanmış eğitim amaçlı çok satıcılı pazaryeri projesidir. Demo ödeme akışı gerçek tahsilat yapmaz.
+Laravel 13, Livewire 4, Tailwind CSS ve MySQL 8 ile yazılmış eğitim amaçlı pazaryeri. Ödeme demo'dur, gerçek para çekilmez.
 
 ## Gereksinimler
 
-- PHP 8.3 veya üzeri
-- Composer
-- Node.js LTS ve npm
-- MySQL 8 (testlerde SQLite kullanılabilir)
+- **PHP 8.4+** (composer.lock'taki paketler 8.4 ister) ve `gd`, `exif`, `pdo_mysql` eklentileri
+- Composer, Node.js 22, MySQL 8 (hızlı deneme için SQLite da olur)
 
 ## Kurulum
 
-1. Depoyu klonlayın ve proje klasörüne girin.
-2. `composer install`
-3. `npm install`
-4. `.env.example` dosyasını `.env` olarak kopyalayın ve MySQL bağlantısını düzenleyin.
-5. `php artisan key:generate`
-6. `php artisan migrate --seed`
-7. `php artisan storage:link`
-8. Bir terminalde `php artisan serve`, diğerinde `npm run dev` çalıştırın.
-9. `http://127.0.0.1:8000` adresini açın.
+```bash
+composer install
+npm install
+cp .env.example .env
+php artisan key:generate
+```
 
-> Var olan veritabanını sıfırlamak için `migrate:fresh` kullanmayın; bu komut mevcut verileri siler. Geliştirme ortamında ilk kurulum için `migrate --seed` kullanın.
+MySQL kullanmak için boş bir veritabanı açın ve `.env` içinde şunları düzenleyin:
+
+```
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=pazaryeri
+DB_USERNAME=root
+DB_PASSWORD=
+```
+
+Sonra:
+
+```bash
+php artisan migrate:fresh --seed   # DİKKAT: veritabanındaki her şeyi siler, örnek veriyi kurar
+php artisan storage:link           # yüklenen görseller için
+npm run build
+php artisan serve                  # http://localhost:8000
+php artisan queue:work             # ayrı terminalde: e-posta ve küçük resimler
+```
+
+E-postalar varsayılan olarak `storage/logs/laravel.log` dosyasına yazılır. Mailpit için `.env` içinde `MAIL_MAILER=smtp`, `MAIL_PORT=1025` yapın.
 
 ## Demo hesapları
 
-Tüm demo hesaplarının parolası: `Password123!`
+Hepsinin şifresi `Password123!`
 
-- Yönetici: `admin@example.com`
-- Satıcı: `satici1@example.com` (diğerleri `satici2`–`satici5`)
-- Müşteri: `musteri1@example.com` (diğerleri `musteri2`–`musteri20`)
+| Rol | E-posta | Panel |
+|---|---|---|
+| Yönetici | `admin@example.com` | `/admin` |
+| Satıcı | `satici1@example.com` (1-5) | `/satici` |
+| Müşteri | `musteri1@example.com` (1-20) | `/hesabim` |
 
-Demo hesaplarını gerçek sistemde kullanmayın; yayın öncesi parolaları ve seeder verilerini değiştirin.
+Kuponlar: `HOSGELDIN10` (%10, en az 200 TL), `ARMA50` (50 TL, en az 500 TL), `ESKI20` (süresi dolmuş, hata denemek için).
 
-## Modüller
+Bu şifreler herkese açıktır. Canlıya almadan önce değiştirin.
 
-- Üyelik, giriş, e-posta doğrulama ve parola sıfırlama (Laravel Fortify)
-- Müşteri, satıcı ve yönetici rol ayrımı
-- Ürün kataloğu, kategori/marka/fiyat filtreleri, sıralama ve mağaza sayfası
-- Ürün detayları, sepet, favoriler ve adres defteri
-- Demo checkout, ana sipariş + satıcı başına alt sipariş, stok düşümü ve çift gönderim koruması
-- Satıcı siparişleri, kargo firması/takip numarası ve durum geçişleri
-- Teslim edilen ürün için iade talebi ve satın alınan ürün için yorum
-- Yönetici ürün onayı ve satış raporları
-- JSON REST API v1 — uç noktalar `docs/api.md` içinde
+## Kod düzeni
+
+| Klasör | İçerik |
+|---|---|
+| `app/Actions` | İş kuralları: sipariş oluşturma, durum değiştirme, iade, satıcı onayı |
+| `app/Services` | Sepet, sepet hesabı, komisyon, katalog sorgusu, önbellek, raporlar |
+| `app/Http/Requests` | Form doğrulama |
+| `app/Policies` | Yetki kuralları |
+| `app/Enums` | Roller ve durumlar; izin verilen sipariş durum geçişleri |
+| `app/Payments` | Ödeme arayüzü ve demo sağlayıcı (iyzico buraya eklenecek) |
+| `app/Livewire` | Varyant seçimi ve arama önerisi |
+
+### Önemli kurallar
+
+- Para hesapları kuruş (tam sayı) ile yapılır, veritabanında `decimal(10,2)` saklanır.
+- Sipariş tek transaction'dadır: kilit, stok, kupon, alt siparişler ve ödeme. Ödeme başarısızsa hepsi geri alınır.
+- Aynı form iki kez gönderilirse `checkout_token` sayesinde tek sipariş oluşur.
+- Kargo satıcı başına 49,90 TL, 300 TL ve üzeri ücretsizdir (`config/marketplace.php`).
+- Komisyonda önce satıcıya özel oran, yoksa kategori oranı kullanılır. Kupon indirimini platform karşılar.
 
 ## Test ve kalite
 
-- `php artisan test`
-- `vendor/bin/pint --test`
-- `vendor/bin/pint`
+```bash
+npm run build                  # testler sayfaları açtığı için önce derleyin
+php artisan test
+vendor/bin/pint --test
+vendor/bin/phpstan analyse --memory-limit=1G
+```
 
-Bu kaynak paketi hazırlanırken PHP sözdizimi kontrolleri çalıştırılmıştır. Tam Laravel test paketi, Composer bağımlılıkları bu çalışma ortamında kurulu olmadığı için burada çalıştırılamamıştır. Teslim öncesi yerel ortamda yukarıdaki test ve kalite komutlarını çalıştırın.
+## Belgeler
 
-## Güvenlik notları
-
-- `.env`, API anahtarları ve kişisel veriler Git'e eklenmemelidir.
-- `APP_DEBUG=false` ve HTTPS, yalnızca production ortamında ayarlanmalıdır.
-- Demo ödeme sağlayıcısı gerçek para tahsil etmez. Gerçek ödeme entegrasyonu etkinleştirilmemiştir.
-- Gerçek kargo, e-posta sunucusu, iyzico sandbox anahtarları ve canlı sunucu bilgileri ekip/öğretim görevlisi tarafından sağlanmalıdır.
-
-## Proje belgeleri
-
-- `docs/er-diagram.md` — veritabanı ilişkileri
-- `docs/wireframe.md` — arayüz taslakları
-- `docs/api.md` — REST API v1
+- [Kabul kriterleri ve eksikler](docs/acceptance-checklist.md)
+- [REST API](docs/api.md) ve [Postman koleksiyonu](docs/arma.postman_collection.json)
+- [ER diyagramı](docs/er-diagram.md), [Wireframe](docs/wireframe.md)
