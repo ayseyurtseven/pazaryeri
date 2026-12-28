@@ -4,7 +4,8 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration {
+return new class extends Migration
+{
     public function up(): void
     {
         Schema::table('orders', function (Blueprint $table) {
@@ -28,7 +29,9 @@ return new class extends Migration {
     {
         Schema::table('orders', fn (Blueprint $table) => $table->dropUnique(['checkout_token']));
         Schema::table('users', function (Blueprint $table) {
-            if (Schema::hasColumn('users', 'phone')) $table->dropColumn('phone');
+            if (Schema::hasColumn('users', 'phone')) {
+                $table->dropColumn('phone');
+            }
         });
         Schema::table('products', function (Blueprint $table) {
             $table->dropIndex(['status', 'category_id']);

@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
+/** @extends Factory<Seller> */
 class SellerFactory extends Factory
 {
     protected $model = Seller::class;
@@ -16,9 +17,9 @@ class SellerFactory extends Factory
         $name = fake()->company();
 
         return [
-            'user_id' => User::factory(),
+            'user_id' => User::factory()->seller(),
             'store_name' => $name,
-            'slug' => Str::slug($name) . '-' . fake()->unique()->numberBetween(1, 99999),
+            'slug' => Str::slug($name).'-'.fake()->unique()->numberBetween(1, 99999),
             'description' => fake()->sentence(),
             'status' => 'approved',
             'tax_number' => fake()->numerify('##########'),
