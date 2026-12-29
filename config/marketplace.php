@@ -11,6 +11,9 @@ return [
 
     'max_quantity_per_item' => 20,
 
+    // Örnek hesapların şifresi. README herkese açık olduğu için canlıda DEMO_PASSWORD ile değiştirilmeli.
+    'demo_password' => env('DEMO_PASSWORD', 'Password123!'),
+
     // Ödeme sağlayıcısı: şimdilik yalnızca "demo" var (gerçek tahsilat yapmaz).
     'payment_gateway' => env('PAYMENT_GATEWAY', 'demo'),
 

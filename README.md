@@ -53,6 +53,12 @@ Kuponlar: `HOSGELDIN10` (%10, en az 200 TL), `ARMA50` (50 TL, en az 500 TL), `ES
 
 Bu şifreler herkese açıktır. Canlıya almadan önce değiştirin.
 
+## Canlıya alma (Railway)
+
+Repo Railway'e bağlanınca `railway.json` kurulumu yapar; her yayında migration ve örnek veri çalışır (tekrar çalışması güvenlidir). Gerekli değişkenler: `APP_KEY`, `APP_ENV=production`, `APP_DEBUG=false`, `DEMO_PASSWORD`, `RAILPACK_PHP_EXTENSIONS=gd,exif,pdo_mysql,intl`, `DB_CONNECTION=mysql` ve `DB_URL` (MySQL servisinin `MYSQL_URL` değeri).
+
+Diskteki dosyalar kalıcı değildir: canlıda yüklenen görseller bir sonraki yayında silinir.
+
 ## Kod düzeni
 
 | Klasör | İçerik |
