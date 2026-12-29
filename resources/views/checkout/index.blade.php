@@ -26,9 +26,16 @@
                 </section>
                 <section class="card">
                     <h2>Ödeme yöntemi</h2>
+                    @if ($hostedPayment)
+                        <p>Kartla ödeme (iyzico). Sonraki adımda iyzico'nun güvenli sayfasına yönlendirilirsin; bankan SMS koduyla onay ister (3D Secure). Kart bilgilerin bu siteye gelmez.</p>
+                        @if (str_contains(config('services.iyzico.base_url'), 'sandbox'))
+                            <p class="muted">Test ortamı: gerçek para çekilmez, gerçek kartını kullanma.</p>
+                        @endif
+                    @else
                     <p class="muted">Demo ödeme: gerçek para çekilmez, kart bilgisi istenmez.</p>
                     <label class="check"><input type="radio" name="demo_card" value="success" checked><span>Test kartı (ödeme başarılı olur)</span></label>
                     <label class="check"><input type="radio" name="demo_card" value="fail"><span>Test kartı (banka reddeder)</span></label>
+                    @endif
                 </section>
             </div>
             <aside class="card stack">
@@ -48,7 +55,7 @@
                     <p class="small">Bu metin eğitim amaçlı bir örnektir ve hukuki geçerliliği yoktur. Alıcı, ürünleri teslim aldıktan sonra {{ config('marketplace.return_window_days') }} gün içinde iade talebi açabilir. Ürünleri ilgili satıcı gönderir.</p>
                 </details>
                 <label class="check"><input type="checkbox" name="contract" value="1" required><span>Mesafeli satış sözleşmesini okudum, onaylıyorum.</span></label>
-                <button class="primary-button" style="width:100%" type="submit" x-bind:disabled="sending">Siparişi tamamla</button>
+                <button class="primary-button" style="width:100%" type="submit" x-bind:disabled="sending">{{ $hostedPayment ? 'Ödemeye geç' : 'Siparişi tamamla' }}</button>
             </aside>
         </form>
     </div>

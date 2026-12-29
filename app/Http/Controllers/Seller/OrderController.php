@@ -19,7 +19,7 @@ class OrderController extends Controller
     public function index(Request $request): View
     {
         return view('seller.orders.index', [
-            'subOrders' => $request->user()->seller->subOrders()->with(['order.user', 'items'])->latest()->latest('id')->paginate(20),
+            'subOrders' => $request->user()->seller->subOrders()->paid()->with(['order.user', 'items'])->latest()->latest('id')->paginate(20),
         ]);
     }
 

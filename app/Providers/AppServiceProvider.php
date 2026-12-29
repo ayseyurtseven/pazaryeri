@@ -3,11 +3,13 @@
 namespace App\Providers;
 
 use App\Models\Banner;
+use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Seller;
 use App\Models\User;
 use App\Payments\DemoPaymentGateway;
+use App\Payments\IyzicoPaymentGateway;
 use App\Payments\PaymentGateway;
 use App\Services\CartService;
 use App\Services\StorefrontCache;
@@ -33,6 +35,11 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(PaymentGateway::class, fn () => match (config('marketplace.payment_gateway')) {
             'demo' => new DemoPaymentGateway,
+            'iyzico' => new IyzicoPaymentGateway(
+                (string) config('services.iyzico.key'),
+                (string) config('services.iyzico.secret'),
+                (string) config('services.iyzico.base_url'),
+            ),
             default => throw new InvalidArgumentException('Tanımsız ödeme sağlayıcısı: '.config('marketplace.payment_gateway')),
         });
     }
@@ -58,7 +65,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Vitrini etkileyen bir kayıt değişince önbellek temizlenir.
-        foreach ([Product::class, Category::class, Banner::class, Seller::class] as $model) {
+        foreach ([Product::class, Category::class, Brand::class, Banner::class, Seller::class] as $model) {
             $model::saved(fn () => app(StorefrontCache::class)->flush());
             $model::deleted(fn () => app(StorefrontCache::class)->flush());
         }

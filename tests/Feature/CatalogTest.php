@@ -122,3 +122,23 @@ test('100 örnek ürünün her birinin görseli farklıdır', function () {
     expect($urls)->toHaveCount(100)->and($urls->unique())->toHaveCount(100)
         ->and(Product::whereNotIn('name', array_keys(StockPhotos::PRODUCTS))->count())->toBe(0);
 });
+
+test('yazım hatalı arama doğru ürünü bulur', function (string $typo) {
+    sellableVariant(product: ['name' => 'Kablosuz Kulaklık']);
+    sellableVariant(product: ['name' => 'Seramik Vazo']);
+
+    $this->get('/urunler?q='.urlencode($typo))->assertSee('Kablosuz Kulaklık')->assertSee('için sonuçlar gösteriliyor')->assertDontSee('Seramik Vazo');
+})->with(['kulaklk', 'kablozuz', 'kulaklik']);
+
+test('ilgisiz arama öneri uydurmaz', function () {
+    sellableVariant(product: ['name' => 'Seramik Vazo']);
+
+    $this->get('/urunler?q=bilgisayar')->assertSee('0 ürün')->assertDontSee('gösteriliyor');
+});
+
+test('ilçe seçilen ile ait olmalı', function () {
+    $data = ['title' => 'Ev', 'city' => 'İzmir', 'district' => 'Kadıköy', 'full_address' => 'Deneme Sokak No 5'];
+
+    $this->actingAs(User::factory()->create())->post(route('addresses.store'), $data)->assertSessionHasErrors('district');
+    $this->post(route('addresses.store'), [...$data, 'district' => 'Konak'])->assertSessionHasNoErrors();
+});

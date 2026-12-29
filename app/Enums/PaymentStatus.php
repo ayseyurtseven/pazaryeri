@@ -7,6 +7,7 @@ enum PaymentStatus: string
     case Pending = 'pending';
     case Paid = 'paid';
     case Refunded = 'refunded';
+    case Failed = 'failed';
 
     public function label(): string
     {
@@ -14,6 +15,7 @@ enum PaymentStatus: string
             self::Pending => 'Ödeme bekliyor',
             self::Paid => 'Ödendi',
             self::Refunded => 'İade edildi',
+            self::Failed => 'Ödenmedi',
         };
     }
 }

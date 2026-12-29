@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    'iyzico' => [
+        'key' => env('IYZICO_API_KEY'),
+        'secret' => env('IYZICO_SECRET_KEY'),
+        // Varsayılan: test ortamı (gerçek para çekilmez).
+        'base_url' => env('IYZICO_BASE_URL', 'https://sandbox-api.iyzipay.com'),
+    ],
+
 ];

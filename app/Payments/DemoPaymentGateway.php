@@ -5,11 +5,16 @@ namespace App\Payments;
 use Illuminate\Support\Str;
 
 /** Eğitim amaçlı sağlayıcı: para çekmez, başarılı ve başarısız ödemeyi canlandırır. */
-class DemoPaymentGateway implements PaymentGateway
+class DemoPaymentGateway implements DirectPaymentGateway
 {
     public function name(): string
     {
         return 'demo';
+    }
+
+    public function refund(string $paymentId, int $amount): void
+    {
+        // Demo: iade edilecek gerçek para yok.
     }
 
     public function charge(int $amount, string $reference, array $payload = []): PaymentResult

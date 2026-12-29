@@ -16,6 +16,7 @@ use App\Models\ProductVariant;
 use App\Models\Review;
 use App\Models\Seller;
 use App\Models\User;
+use App\Payments\DemoPaymentGateway;
 use App\Services\CartService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
@@ -289,7 +290,8 @@ class MarketplaceSeeder extends Seeder
     private function orders(Collection $customers): void
     {
         $carts = app(CartService::class);
-        $createOrder = app(CreateOrderAction::class);
+        // Örnek siparişler canlıda iyzico açık olsa bile demo ödemeyle oluşturulur.
+        $createOrder = app()->makeWith(CreateOrderAction::class, ['gateway' => new DemoPaymentGateway]);
         $variants = ProductVariant::query()->where('stock', '>=', 3)->with('product.seller')->orderBy('id')->get()->unique('product_id')->values();
 
         foreach (range(0, 11) as $index) {

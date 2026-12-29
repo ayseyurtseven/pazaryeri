@@ -1,9 +1,14 @@
+@use(App\Enums\PaymentStatus)
 @use(App\Enums\SubOrderStatus)
 @use(App\Support\Money)
 <x-shop :title="$order->order_number">
     <div class="site-container page">
         <p class="small"><a class="text-link" href="{{ route('orders.index') }}">Siparişlerim</a></p>
         <h1>{{ $order->order_number }}</h1>
+        @if ($order->payment_status === PaymentStatus::Pending)
+            <div class="flash error" style="margin-bottom:18px"><p>Bu siparişin ödemesi henüz tamamlanmadı. Tamamlanmazsa sipariş kapanır ve ürünler sepetine döner.
+                @if ($url = $order->paymentUrl()) <a class="text-link" href="{{ $url }}">Ödemeye devam et</a> @endif</p></div>
+        @endif
         <div class="split">
             <div>
                 @foreach ($order->subOrders as $subOrder)
@@ -37,7 +42,7 @@
                                 @endif
                             </div>
                         @endforeach
-                        @if ($subOrder->status === SubOrderStatus::Pending)
+                        @if ($subOrder->status === SubOrderStatus::Pending && $order->payment_status !== PaymentStatus::Pending)
                             <form class="line" method="POST" action="{{ route('orders.cancel', $subOrder) }}" onsubmit="return confirm('Bu mağazanın siparişini iptal etmek istiyor musun?')">@csrf<button class="ghost-button danger">İptal et</button></form>
                         @endif
                     </section>

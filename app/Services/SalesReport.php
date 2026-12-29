@@ -23,7 +23,7 @@ class SalesReport
         return [
             'revenue' => (string) (clone $paid)->sum('total'),
             'refunded' => (string) Order::query()->sum('refunded_total'),
-            'commission' => (string) SubOrder::query()->sum('commission_amount'),
+            'commission' => (string) SubOrder::query()->paid()->sum('commission_amount'),
             'orders' => (clone $paid)->count(),
             'todayRevenue' => (string) (clone $paid)->whereDate('created_at', today())->sum('total'),
             'newUsers' => User::query()->where('created_at', '>=', now()->subDays(7))->count(),
@@ -54,6 +54,8 @@ class SalesReport
             ->join('sub_orders', 'sub_orders.id', '=', 'order_items.sub_order_id')
             ->join('product_variants', 'product_variants.id', '=', 'order_items.variant_id')
             ->join('products', 'products.id', '=', 'product_variants.product_id')
+            ->join('orders', 'orders.id', '=', 'sub_orders.order_id')
+            ->whereIn('orders.payment_status', [PaymentStatus::Paid->value, PaymentStatus::Refunded->value])
             ->whereNotIn('sub_orders.status', [SubOrderStatus::Cancelled->value, SubOrderStatus::Returned->value])
             ->groupBy('products.id', 'products.name')
             ->selectRaw('products.name as name, SUM(order_items.quantity) as sold, SUM(order_items.quantity * order_items.price) as revenue')
@@ -63,7 +65,7 @@ class SalesReport
     /** @return array{gross: int, commission: int, net: int, waiting: int, months: Collection<string, array{gross: int, commission: int, net: int}>} Tutarlar kuruş */
     public function sellerEarnings(Seller $seller): array
     {
-        $subOrders = $seller->subOrders()->with('items.returnRequest')
+        $subOrders = $seller->subOrders()->paid()->with('items.returnRequest')
             ->whereNotIn('status', [SubOrderStatus::Cancelled, SubOrderStatus::Returned])->get();
         $sum = function (Collection $rows): array {
             $gross = (int) $rows->sum(fn (SubOrder $row) => GeneratePayoutsAction::grossOf($row));

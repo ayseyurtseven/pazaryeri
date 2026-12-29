@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\PaymentStatus;
 use App\Enums\SubOrderStatus;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -30,6 +32,16 @@ class SubOrder extends Model
         'delivered_at' => 'datetime',
         'status' => SubOrderStatus::class,
     ];
+
+    /**
+     * Ödemesi alınmış siparişler. Satıcı, ödenmemiş siparişi görmez.
+     *
+     * @param  Builder<SubOrder>  $query
+     */
+    public function scopePaid(Builder $query): void
+    {
+        $query->whereHas('order', fn (Builder $order) => $order->whereIn('payment_status', [PaymentStatus::Paid, PaymentStatus::Refunded]));
+    }
 
     /** @return BelongsTo<Order, $this> */
     public function order(): BelongsTo

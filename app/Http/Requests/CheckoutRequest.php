@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\DistrictOfCity;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -18,10 +19,10 @@ class CheckoutRequest extends FormRequest
             'phone' => ['required', 'string', 'regex:/^[0-9 +()-]{10,20}$/'],
             'address_id' => ['required', $isNew ? 'in:new' : Rule::exists('addresses', 'id')->where('user_id', $this->user()->id)],
             'city' => ['nullable', $required, Rule::in(config('marketplace.cities'))],
-            'district' => ['nullable', $required, 'string', 'max:80'],
+            'district' => ['nullable', $required, new DistrictOfCity],
             'full_address' => ['nullable', $required, 'string', 'min:10', 'max:1000'],
             'save_address' => ['nullable', 'boolean'],
-            'demo_card' => ['required', 'in:success,fail'],
+            'demo_card' => ['nullable', Rule::requiredIf(config('marketplace.payment_gateway') === 'demo'), 'in:success,fail'],
             'contract' => ['accepted'],
             'checkout_token' => ['required', 'uuid'],
         ];

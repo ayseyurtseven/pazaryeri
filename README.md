@@ -53,6 +53,19 @@ Kuponlar: `HOSGELDIN10` (%10, en az 200 TL), `ARMA50` (50 TL, en az 500 TL), `ES
 
 Bu şifreler herkese açıktır. Canlıya almadan önce değiştirin.
 
+## iyzico sandbox
+
+1. https://sandbox-merchant.iyzipay.com adresinde ücretsiz test hesabı açın, API ve gizli anahtarı alın.
+2. `.env` içine yazın:
+
+```
+PAYMENT_GATEWAY=iyzico
+IYZICO_API_KEY=sandbox-...
+IYZICO_SECRET_KEY=sandbox-...
+```
+
+Müşteri iyzico'nun sayfasına yönlenir, 3D Secure zorunludur, kart bilgisi bu uygulamaya gelmez. Sonuç tarayıcıdan değil iyzico'nun sunucusundan sorulur; tutar ve sipariş numarası eşleşmezse para iade edilir. Yarım bırakılan ödemeler 35 dakika sonra kapanır (`php artisan odeme:suresi-dolan`).
+
 ## Canlıya alma (Railway)
 
 Repo Railway'e bağlanınca `railway.json` kurulumu yapar; her yayında migration ve örnek veri çalışır (tekrar çalışması güvenlidir). Gerekli değişkenler: `APP_KEY`, `APP_ENV=production`, `APP_DEBUG=false`, `DEMO_PASSWORD`, `RAILPACK_PHP_EXTENSIONS=gd,exif,pdo_mysql,intl`, `DB_CONNECTION=mysql` ve `DB_URL` (MySQL servisinin `MYSQL_URL` değeri).
@@ -68,7 +81,7 @@ Diskteki dosyalar kalıcı değildir: canlıda yüklenen görseller bir sonraki 
 | `app/Http/Requests` | Form doğrulama |
 | `app/Policies` | Yetki kuralları |
 | `app/Enums` | Roller ve durumlar; izin verilen sipariş durum geçişleri |
-| `app/Payments` | Ödeme arayüzü ve demo sağlayıcı (iyzico buraya eklenecek) |
+| `app/Payments` | Ödeme arayüzü, demo sağlayıcı ve iyzico |
 | `app/Livewire` | Varyant seçimi ve arama önerisi |
 
 ### Önemli kurallar

@@ -12,14 +12,13 @@ use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductVariant;
-use App\Models\SubOrder;
 use App\Models\User;
-use App\Notifications\NewSubOrderNotification;
-use App\Notifications\OrderPlacedNotification;
+use App\Payments\DirectPaymentGateway;
 use App\Payments\PaymentGateway;
 use App\Services\CartCalculator;
 use App\Services\CartService;
 use App\Services\CommissionCalculator;
+use App\Services\OrderNotifier;
 use App\Support\CartTotals;
 use App\Support\Money;
 use Illuminate\Support\Collection;
@@ -37,6 +36,7 @@ class CreateOrderAction
         private readonly CartCalculator $calculator,
         private readonly CommissionCalculator $commissions,
         private readonly PaymentGateway $gateway,
+        private readonly OrderNotifier $notifier,
     ) {}
 
     /**
@@ -66,7 +66,7 @@ class CreateOrderAction
                 'discount' => Money::toDecimal($totals->discount),
                 'shipping' => Money::toDecimal($totals->shipping),
                 'total' => Money::toDecimal($totals->total),
-                'payment_status' => PaymentStatus::Paid,
+                'payment_status' => $this->gateway instanceof DirectPaymentGateway ? PaymentStatus::Paid : PaymentStatus::Pending,
                 'coupon_id' => $coupon?->id,
                 'coupon_code' => $coupon?->code,
             ]);
@@ -79,15 +79,16 @@ class CreateOrderAction
             $cart?->items()->delete();
 
             // Ödeme en sonda: başarısız olursa yukarıdaki her şey geri alınır.
-            $this->charge($order, $totals, $paymentPayload);
+            // Yönlendirmeli sağlayıcıda (iyzico) sipariş "ödeme bekliyor" kalır, ödeme sonra kesinleşir.
+            if ($this->gateway instanceof DirectPaymentGateway) {
+                $this->charge($this->gateway, $order, $totals, $paymentPayload);
+            }
 
             return $order;
         });
 
-        if ($notify && $order->wasRecentlyCreated) {
-            $user->notify(new OrderPlacedNotification($order));
-            $order->subOrders()->with('seller.user')->get()
-                ->each(fn (SubOrder $subOrder) => $subOrder->seller->user->notify(new NewSubOrderNotification($subOrder)));
+        if ($notify && $order->wasRecentlyCreated && $order->payment_status === PaymentStatus::Paid) {
+            $this->notifier->paid($order);
         }
 
         return $order;
@@ -184,16 +185,16 @@ class CreateOrderAction
     }
 
     /** @param array<string, mixed> $payload */
-    private function charge(Order $order, CartTotals $totals, array $payload): void
+    private function charge(DirectPaymentGateway $gateway, Order $order, CartTotals $totals, array $payload): void
     {
-        $result = $this->gateway->charge($totals->total, $order->order_number, $payload);
+        $result = $gateway->charge($totals->total, $order->order_number, $payload);
 
         if (! $result->successful) {
             throw new PaymentFailedException($result->message);
         }
 
         $order->payments()->create([
-            'provider' => $this->gateway->name(),
+            'provider' => $gateway->name(),
             'transaction_id' => $result->transactionId,
             'amount' => Money::toDecimal($totals->total),
             'status' => 'successful',
