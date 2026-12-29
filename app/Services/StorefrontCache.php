@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\SubOrderStatus;
 use App\Models\Banner;
+use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Database\Eloquent\Collection;
@@ -17,6 +18,8 @@ use Illuminate\Support\Facades\DB;
 class StorefrontCache
 {
     private const string CATEGORIES = 'storefront.categories';
+
+    private const string WORDS = 'storefront.words';
 
     private const string HOME = 'storefront.home';
 
@@ -58,8 +61,23 @@ class StorefrontCache
         return ['banners' => $home['banners'], 'newest' => $pick($home['newest']), 'bestSellers' => $pick($home['bestSellers'])];
     }
 
+    /** @return list<string> Vitrindeki ürün, marka ve kategori adlarında geçen sözcükler */
+    public function searchWords(): array
+    {
+        return Cache::remember(self::WORDS, now()->addHours(6), function () {
+            $names = [
+                ...Product::query()->visible()->toBase()->pluck('name')->all(),
+                ...Brand::query()->toBase()->pluck('name')->all(),
+            ];
+            $words = preg_split('/[^\p{L}\p{N}]+/u', implode(' ', $names), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+            return array_values(array_unique(array_filter($words, fn (string $word) => mb_strlen($word) >= 3)));
+        });
+    }
+
     public function flush(): void
     {
+        Cache::forget(self::WORDS);
         Cache::forget(self::CATEGORIES);
         Cache::forget(self::HOME);
     }

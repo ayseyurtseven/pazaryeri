@@ -14,8 +14,9 @@ return [
     // Örnek hesapların şifresi. README herkese açık olduğu için canlıda DEMO_PASSWORD ile değiştirilmeli.
     'demo_password' => env('DEMO_PASSWORD', 'Password123!'),
 
-    // Ödeme sağlayıcısı: şimdilik yalnızca "demo" var (gerçek tahsilat yapmaz).
+    // "demo" (tahsilat yapmaz) ya da "iyzico" (anahtarlar .env içinde).
     'payment_gateway' => env('PAYMENT_GATEWAY', 'demo'),
+    'payment_timeout_minutes' => 35,
 
     'cities' => [
         'Adana', 'Adıyaman', 'Afyonkarahisar', 'Ağrı', 'Aksaray', 'Amasya', 'Ankara', 'Antalya', 'Ardahan', 'Artvin',

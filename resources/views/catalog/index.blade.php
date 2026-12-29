@@ -51,6 +51,9 @@
             </details>
 
             <div>
+                @if ($correction)
+                    <p style="margin-top:0">"{{ request()->string('q') }}" bulunamadı. <strong>"{{ $correction }}"</strong> için sonuçlar gösteriliyor.</p>
+                @endif
                 <p class="muted" style="margin-top:0">{{ $products->total() }} ürün</p>
                 <div class="product-grid">
                     @forelse ($products as $product)

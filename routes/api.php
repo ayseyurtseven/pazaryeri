@@ -3,7 +3,6 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\CatalogController;
-use App\Http\Middleware\AuthenticateApiToken;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function () {
@@ -12,7 +11,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
     Route::get('/categories', [CatalogController::class, 'categories'])->name('categories.index');
     Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('login');
 
-    Route::middleware(AuthenticateApiToken::class)->group(function () {
+    Route::middleware('auth:sanctum')->group(function () {
         Route::get('/auth/me', [AuthController::class, 'me'])->name('me');
         Route::post('/auth/logout', [AuthController::class, 'logout'])->name('logout');
 

@@ -2,6 +2,7 @@
 
 namespace App\Actions\Orders;
 
+use App\Enums\PaymentStatus;
 use App\Enums\SubOrderStatus;
 use App\Exceptions\MarketplaceException;
 use App\Models\OrderItem;
@@ -18,6 +19,10 @@ class UpdateSubOrderStatusAction
     {
         $updated = DB::transaction(function () use ($subOrder, $next, $cargoCompany, $trackingNumber) {
             $locked = SubOrder::query()->lockForUpdate()->findOrFail($subOrder->id);
+
+            if ($locked->order->payment_status === PaymentStatus::Pending) {
+                throw new MarketplaceException('Bu siparişin ödemesi henüz tamamlanmadı.');
+            }
 
             if (! $locked->status->canTransitionTo($next)) {
                 throw new MarketplaceException("Geçersiz durum geçişi: {$locked->status->label()} → {$next->label()}.");

@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Orders\ExpireUnpaidOrdersAction;
 use App\Actions\Sellers\GeneratePayoutsAction;
 use App\Support\StockPhotos;
 use Carbon\CarbonImmutable;
@@ -18,6 +19,12 @@ Artisan::command('hakedis:hesapla {ay? : YYYY-AA biçiminde; boşsa geçen ay}',
 })->purpose('Teslim edilen siparişlerden satıcı hakedişlerini hesaplar');
 
 Schedule::command('hakedis:hesapla')->monthlyOn(1, '03:00');
+
+Artisan::command('odeme:suresi-dolan', function (ExpireUnpaidOrdersAction $action) {
+    $this->info($action->execute().' yarım kalmış ödeme incelendi.');
+})->purpose('Ödeme sayfasında yarım bırakılan siparişleri kapatır, stoğu geri verir');
+
+Schedule::command('odeme:suresi-dolan')->everyTenMinutes();
 
 Artisan::command('gorsel:kontrol', function () {
     $broken = [];

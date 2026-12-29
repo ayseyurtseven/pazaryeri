@@ -27,6 +27,7 @@ test('API: token olmadan sepete erişilemez', function () {
 test('API: çıkıştan sonra token geçersizdir', function () {
     $token = apiToken(User::factory()->create());
     $this->withToken($token)->postJson('/api/v1/auth/logout')->assertOk();
+    app('auth')->forgetGuards(); // gerçek hayatta her istek yeni bir uygulamadır
 
     $this->withToken($token)->getJson('/api/v1/auth/me')->assertUnauthorized();
 });

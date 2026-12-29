@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
@@ -24,16 +23,9 @@ class AuthController extends Controller
             return response()->json(['message' => 'İki aşamalı doğrulama açık hesaplar API ile giriş yapamaz.'], 403);
         }
 
-        $plain = Str::random(64);
-        DB::table('api_tokens')->insert([
-            'user_id' => $user->id,
-            'name' => 'ARMA API',
-            'token_hash' => hash('sha256', $plain),
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        $token = $user->createToken('ARMA API', expiresAt: now()->addDays(30))->plainTextToken;
 
-        return response()->json(['token' => $plain, 'token_type' => 'Bearer', 'user' => $this->userData($user)]);
+        return response()->json(['token' => $token, 'token_type' => 'Bearer', 'user' => $this->userData($user)]);
     }
 
     public function me(Request $request): JsonResponse
@@ -43,7 +35,7 @@ class AuthController extends Controller
 
     public function logout(Request $request): JsonResponse
     {
-        DB::table('api_tokens')->where('token_hash', hash('sha256', (string) $request->bearerToken()))->delete();
+        $request->user()->currentAccessToken()->delete();
 
         return response()->json(['message' => 'Çıkış yapıldı.']);
     }

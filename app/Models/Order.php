@@ -39,6 +39,16 @@ class Order extends Model
         return 'order_number';
     }
 
+    /** Yarım kalan ödemenin sayfası (yalnızca ödeme bekleyen siparişte). */
+    public function paymentUrl(): ?string
+    {
+        if ($this->payment_status !== PaymentStatus::Pending) {
+            return null;
+        }
+
+        return $this->payments()->where('status', 'pending')->latest('id')->first()?->raw_response['paymentPageUrl'] ?? null;
+    }
+
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {

@@ -9,22 +9,23 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Seller;
 use App\Services\CatalogQuery;
+use App\Services\SearchSuggester;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class CatalogController extends Controller
 {
-    public function index(Request $request, CatalogQuery $catalog): View
+    public function index(Request $request, CatalogQuery $catalog, SearchSuggester $suggester): View
     {
-        return $this->listing($request, $catalog);
+        return $this->listing($request, $catalog, $suggester);
     }
 
-    public function category(Request $request, Category $category, CatalogQuery $catalog): View
+    public function category(Request $request, Category $category, CatalogQuery $catalog, SearchSuggester $suggester): View
     {
-        return $this->listing($request, $catalog, $category);
+        return $this->listing($request, $catalog, $suggester, $category);
     }
 
-    private function listing(Request $request, CatalogQuery $catalog, ?Category $category = null): View
+    private function listing(Request $request, CatalogQuery $catalog, SearchSuggester $suggester, ?Category $category = null): View
     {
         // ?q[]=x gibi bozuk adresler hata vermesin, yok sayılsın.
         foreach (CatalogQuery::FILTERS as $key) {
@@ -38,8 +39,20 @@ class CatalogController extends Controller
             $filters['kategori'] = $category->slug;
         }
 
+        $products = $catalog->build($filters)->paginate(24)->withQueryString();
+        $correction = null;
+
+        // Sonuç yoksa yazım hatası olabilir: "kulaklk" => "Kulaklık"
+        if ($products->total() === 0 && $request->filled('q')) {
+            $correction = $suggester->correct($request->string('q')->toString());
+            if ($correction) {
+                $products = $catalog->build([...$filters, 'q' => $correction])->paginate(24)->withQueryString();
+            }
+        }
+
         return view('catalog.index', [
-            'products' => $catalog->build($filters)->paginate(24)->withQueryString(),
+            'products' => $products,
+            'correction' => $correction,
             'category' => $category?->load('parent'),
             'brands' => Brand::query()->orderBy('name')->get(['name', 'slug']),
             'colors' => ProductVariant::query()->whereNotNull('color')->distinct()->orderBy('color')->pluck('color'),

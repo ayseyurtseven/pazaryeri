@@ -28,6 +28,6 @@ Başlık: `Authorization: Bearer TOKEN`
 | `GET /orders` | Siparişler |
 | `GET /orders/{order_number}` | Sipariş detayı |
 
-Token'lar veritabanında yalnızca SHA-256 özeti olarak saklanır.
+Kimlik doğrulama Laravel Sanctum ile yapılır. Token'lar 30 gün geçerlidir ve veritabanında yalnızca özeti saklanır.
 
 Postman: `docs/arma.postman_collection.json` dosyasını içe aktarın. "Giriş" isteği token'ı kendisi kaydeder.
