@@ -159,7 +159,7 @@ class MarketplaceSeeder extends Seeder
 
     public function run(): void
     {
-        $password = Hash::make('Password123!');
+        $password = Hash::make((string) config('marketplace.demo_password'));
 
         $this->user('admin@example.com', 'ARMA Yönetici', UserRole::Admin, $password);
         $sellers = collect(['Atölye Bordo', 'Moda Durağı', 'Tekno Köşe', 'Evim Güzel', 'Zarif Butik'])->map(function (string $store, int $index) use ($password) {
