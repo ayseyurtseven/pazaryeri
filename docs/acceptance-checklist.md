@@ -25,7 +25,7 @@ Durum: ✅ yapıldı ve test edildi · 🟡 alternatifle yapıldı, hoca onayı 
 ## Final demosu
 
 - [ ] Yeni müşteri olarak kayıt ol
-- [ ] İki farklı mağazadan ürün al (ör. Keten Gömlek ve Kare Kasa Saat)
+- [ ] İki farklı mağazadan ürün al (ör. Beyaz Keten Gömlek ve Mavi Beyaz Gömlek)
 - [ ] `satici1@example.com` ile siparişi hazırla ve kargola
 - [ ] Müşteri olarak takip numarasını gör
 - [ ] `admin@example.com` ile ciroyu göster

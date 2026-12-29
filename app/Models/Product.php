@@ -134,7 +134,7 @@ class Product extends Model implements HasMedia
     /** @return HasMany<ProductVariant, $this> */
     public function variants(): HasMany
     {
-        return $this->hasMany(ProductVariant::class);
+        return $this->hasMany(ProductVariant::class)->orderBy('id');
     }
 
     /** @return HasMany<Review, $this> */
