@@ -33,18 +33,128 @@ class MarketplaceSeeder extends Seeder
         'Hobi' => ['rate' => 10, 'children' => ['Kitap']],
     ];
 
-    /** Kategori => [ürün adları, en düşük fiyat, en yüksek fiyat, renkler, bedenler] */
+    /** Kategori => [ürün adı => fotoğraftaki renk, en düşük fiyat, en yüksek fiyat, bedenler, ikinci renk eklensin mi] */
     private const array PRODUCTS = [
-        'Giyim' => [['Keten Gömlek', 'Triko Kazak', 'Pamuklu Tişört', 'Kaşe Ceket', 'Yüksek Bel Pantolon', 'Midi Elbise', 'Kapüşonlu Sweatshirt', 'Plise Etek', 'Denim Ceket', 'Örme Hırka'], 249, 1499, ['Bordo', 'Krem', 'Siyah'], ['S', 'M', 'L']],
-        'Ayakkabı' => [['Deri Loafer', 'Koşu Ayakkabısı', 'Topuklu Sandalet', 'Süet Bot', 'Kanvas Sneaker', 'Babet', 'Chelsea Bot', 'Yürüyüş Ayakkabısı', 'Espadril', 'Terlik'], 399, 2299, ['Siyah', 'Taba'], ['37', '38', '39', '40']],
-        'Çanta' => [['Omuz Çantası', 'Sırt Çantası', 'Hasır Çanta', 'Mini Çapraz Çanta', 'Deri Cüzdan', 'Laptop Çantası', 'Bel Çantası', 'Portföy Çanta', 'Seyahat Çantası', 'Bez Çanta'], 199, 1899, ['Bordo', 'Siyah'], []],
-        'Takı' => [['Gümüş Kolye', 'İnci Küpe', 'Zincir Bileklik', 'Taşlı Yüzük', 'Halka Küpe', 'Madalyon Kolye', 'Halhal', 'Broş', 'Charm Bileklik', 'Tektaş Kolye'], 149, 999, ['Altın', 'Gümüş'], []],
-        'Saat' => [['Deri Kayışlı Saat', 'Çelik Kordonlu Saat', 'Spor Saat', 'Minimal Kol Saati', 'Kronograf Saat', 'Hasır Kordonlu Saat', 'Vintage Saat', 'Dijital Saat', 'Otomatik Saat', 'Kare Kasa Saat'], 599, 4999, ['Siyah', 'Kahverengi'], []],
-        'Parfüm' => [['Gül ve Sandal', 'Amber Gecesi', 'Beyaz Çiçekler', 'Odunsu Esinti', 'Narenciye Bahçesi', 'Vanilya ve Tütün', 'Lavanta Tarlası', 'Misk', 'Okyanus', 'Yasemin'], 349, 2499, [], ['50 ml', '100 ml']],
-        'Kulaklık' => [['Kablosuz Kulaklık', 'Kulak İçi Kulaklık', 'Gürültü Engelleyen Kulaklık', 'Oyuncu Kulaklığı', 'Spor Kulaklık', 'Stüdyo Kulaklığı', 'Kemik İletimli Kulaklık', 'Çocuk Kulaklığı', 'Kablolu Kulaklık', 'Boyun Bantlı Kulaklık'], 299, 5999, ['Siyah', 'Beyaz'], []],
-        'Dekorasyon' => [['Seramik Vazo', 'Kokulu Mum', 'Duvar Aynası', 'Kadife Kırlent', 'Masa Lambası', 'Makrome Duvar Süsü', 'Ahşap Çerçeve', 'Örgü Battaniye', 'Saksı Seti', 'Duvar Saati'], 129, 1799, ['Krem', 'Yeşil'], []],
-        'Mutfak' => [['Döküm Tava', 'Porselen Kahve Seti', 'Bambu Kesme Tahtası', 'French Press', 'Cam Saklama Seti', 'Bıçak Seti', 'Taş Havan', 'Baharat Takımı', 'Çelik Termos', 'Fırın Kabı'], 179, 2199, [], []],
-        'Kitap' => [['Boş Sayfalı Defter', 'Yemek Tarifleri Kitabı', 'Fotoğraf Albümü', 'Boyama Kitabı', 'Gezi Rehberi', 'Bitki Bakım Rehberi', 'Haftalık Planlayıcı', 'Bulmaca Kitabı', 'Şehir Atlası', 'Kahve Kitabı'], 89, 499, [], []],
+        'Giyim' => [[
+            'Beyaz Keten Gömlek' => 'Beyaz',
+            'Mavi Beyaz Gömlek' => 'Mavi',
+            'Beyaz Polo Tişört' => 'Beyaz',
+            'Kahverengi Bomber Ceket' => 'Kahverengi',
+            'Siyah Deri Ceket' => 'Siyah',
+            'Mavi Kot Ceket' => 'Mavi',
+            'Mavi Fermuarlı Kapüşonlu' => 'Mavi',
+            'Püsküllü Örgü Panço' => 'Bej',
+            'Kırmızı Kolsuz Elbise' => 'Kırmızı',
+            'Siyah Askılı Elbise' => 'Siyah',
+        ], 249, 1499, ['S', 'M', 'L'], true],
+        'Ayakkabı' => [[
+            'Kırmızı Spor Ayakkabı' => 'Kırmızı',
+            'Yeşil Koşu Ayakkabısı' => 'Yeşil',
+            'Bordo Kanvas Ayakkabı' => 'Bordo',
+            'Pastel Sneaker' => 'Pastel',
+            'Kahverengi Sneaker' => 'Kahverengi',
+            'Siyah Deri Sneaker' => 'Siyah',
+            'Turuncu Beyaz Spor Ayakkabı' => 'Turuncu',
+            'Beyaz Delikli Sneaker' => 'Beyaz',
+            'Beyaz Kısa Bilekli Sneaker' => 'Beyaz',
+            'Kahverengi Deri Bot' => 'Kahverengi',
+        ], 399, 2299, ['37', '38', '39', '40'], true],
+        'Çanta' => [[
+            'Kahverengi Deri El Çantası' => 'Kahverengi',
+            'Kırmızı Deri Çanta' => 'Kırmızı',
+            'Siyah Deri El Çantası' => 'Siyah',
+            'Kahverengi Çapraz Çanta' => 'Kahverengi',
+            'Kapitone Bej Çanta' => 'Bej',
+            'Taba Omuz Çantası' => 'Taba',
+            'Beyaz El Çantası' => 'Beyaz',
+            'Altın Tokalı Kahverengi Çanta' => 'Kahverengi',
+            'Siyah Deri Omuz Çantası' => 'Siyah',
+            'Gri Tokalı Deri Çanta' => 'Gri',
+        ], 199, 1899, [], true],
+        'Takı' => [[
+            'Burgulu Halka Küpe' => 'Altın',
+            'Kırmızı Taşlı Yüzük' => 'Kırmızı',
+            'Gümüş Kolye' => 'Gümüş',
+            'Ay Uçlu İkili Kolye' => 'Altın',
+            'Mavi Taşlı Gümüş Küpe' => 'Gümüş',
+            'Dörtlü İnce Kolye Seti' => 'Altın',
+            'Zarif Altın Rengi Kolye' => 'Altın',
+            'Altın Rengi Zincir Bileklik' => 'Altın',
+            'Üçlü Taşlı Yüzük Seti' => 'Altın',
+            'Çoklu Bileklik Seti' => 'Karışık',
+        ], 149, 999, [], false],
+        'Saat' => [[
+            'Klasik Kol Saati' => null,
+            'Beyaz Kadranlı Gümüş Saat' => 'Gümüş',
+            'Şık Metal Kol Saati' => null,
+            'Kahverengi Kayışlı Kronograf' => 'Kahverengi',
+            'Deri Bantlı Kronograf Saat' => 'Kahverengi',
+            'Siyah Gümüş Kronograf' => 'Siyah',
+            'Altın Kadranlı Dalgıç Saati' => 'Altın',
+            'Minimal Kol Saati' => null,
+            'Gümüş Kronograf Saat' => 'Gümüş',
+            'Spor Kronograf Saat' => null,
+        ], 599, 4999, [], false],
+        'Parfüm' => [[
+            'Gece Altını Parfüm' => null,
+            'Turkuaz Esinti Parfüm' => null,
+            'Gümüş Kapaklı Parfüm' => null,
+            'Saf Cam Parfüm' => null,
+            'Güneşli Bahçe Parfüm' => null,
+            'Siyah Kapaklı Parfüm' => null,
+            'Berrak Su Parfüm' => null,
+            'Amber Gecesi Parfüm' => null,
+            'Günlük Parfüm Spreyi' => null,
+            'Papatya Bahçesi Parfüm' => null,
+        ], 349, 2499, ['50 ml', '100 ml'], false],
+        'Kulaklık' => [[
+            'Kablosuz Kulaklık' => null,
+            'Krem Kulak Üstü Kulaklık' => 'Krem',
+            'Siyah Kablosuz Kulaklık' => 'Siyah',
+            'Altın Rengi Kablosuz Kulaklık' => 'Altın',
+            'Günlük Kulak Üstü Kulaklık' => null,
+            'Pembe Kablosuz Kulaklık' => 'Pembe',
+            'Siyah Gümüş Stüdyo Kulaklığı' => 'Siyah',
+            'Klasik Kulak Üstü Kulaklık' => null,
+            'Kahverengi Kablolu Kulaklık' => 'Kahverengi',
+            'Beyaz Kulak Üstü Kulaklık' => 'Beyaz',
+        ], 299, 5999, [], false],
+        'Dekorasyon' => [[
+            'Beyaz Seramik Vazo' => 'Beyaz',
+            'Cam Kavanozda Beyaz Mum' => 'Beyaz',
+            'Kahverengi Cam Kokulu Mum' => 'Kahverengi',
+            'Pirinç Şamdan' => null,
+            'Kahverengi Beyaz Masa Lambası' => 'Kahverengi',
+            'Ahşap Tabanlı Lamba' => null,
+            'Beyaz Masa Lambası' => 'Beyaz',
+            'Altın Rengi Masa Lambası' => 'Altın',
+            'Yuvarlak Duvar Saati' => null,
+            'Pirinç Duvar Saati' => null,
+        ], 129, 1799, [], false],
+        'Mutfak' => [[
+            'Kırmızı Tencere Seti' => 'Kırmızı',
+            'Üçlü Çelik Tencere Seti' => null,
+            'Kızartma Tavası' => null,
+            'Beyaz Seramik Kupa' => 'Beyaz',
+            'Altın Kulplu Üçlü Kupa Seti' => null,
+            'Altılı Renkli Fincan Seti' => null,
+            'İkili Beyaz Kupa Seti' => 'Beyaz',
+            'Doğal Seramik Kupa Çifti' => null,
+            'Mavi Saklama Kutusu' => 'Mavi',
+            'Ahşap Kase ve Tabak Seti' => null,
+        ], 179, 2199, [], false],
+        'Kitap' => [[
+            'Beyaz Spiralli Defter' => null,
+            'Beyaz Not Defteri' => null,
+            'Çizgili Defter' => null,
+            'Kareli Defter Seti' => null,
+            'Boş Sayfalı Defter' => null,
+            'Karton Kapaklı Kitap Seti' => null,
+            'Roman Seti' => null,
+            'Klasik Ciltli Kitaplar' => null,
+            'Kahve Molası Kitabı' => null,
+            'Deneme Kitabı' => null,
+        ], 89, 499, [], false],
     ];
 
     public function run(): void
@@ -120,8 +230,10 @@ class MarketplaceSeeder extends Seeder
     {
         $number = 0;
 
-        foreach (self::PRODUCTS as $categoryName => [$names, $min, $max, $colors, $sizes]) {
-            foreach ($names as $index => $name) {
+        foreach (self::PRODUCTS as $categoryName => [$items, $min, $max, $sizes, $hasSecondColor]) {
+            foreach (array_keys($items) as $index => $name) {
+                $color = $items[$name];
+                $colors = $hasSecondColor ? [$color, $color === 'Siyah' ? 'Beyaz' : 'Siyah'] : [$color];
                 $number++;
                 $product = Product::firstOrCreate(['slug' => Str::slug($name)], [
                     'seller_id' => $sellers[($number - 1) % 5]->id,
@@ -140,16 +252,16 @@ class MarketplaceSeeder extends Seeder
                 $price = round($min + ($max - $min) * (($index * 37) % 100) / 100) + 0.9;
                 $step = 0;
 
-                foreach ($colors ?: [null] as $color) {
+                foreach ($colors as $variantColor) {
                     foreach ($sizes ?: [null] as $size) {
                         $variantPrice = $size === '100 ml' ? $price * 1.6 : $price;
                         $product->variants()->create([
                             'sku' => sprintf('ARMA-%04d-%02d', $number, ++$step),
-                            'color' => $color,
+                            'color' => $variantColor,
                             'size' => $size,
                             'price' => number_format($variantPrice, 2, '.', ''),
                             'discount_price' => $number % 4 === 0 ? number_format($variantPrice * 0.8, 2, '.', '') : null,
-                            'stock' => ($number + $step) % 9 === 0 ? 0 : 5 + ($number * $step) % 20,
+                            'stock' => $step > 1 && ($number + $step) % 9 === 0 ? 0 : 5 + ($number * $step) % 20,
                         ]);
                     }
                 }

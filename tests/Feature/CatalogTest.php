@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\User;
+use App\Support\StockPhotos;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -112,4 +113,12 @@ test('tek varsayılan adres olur ve başkasının adresi değiştirilemez', func
 
 test('form hataları Türkçe görünür', function () {
     $this->actingAs(User::factory()->create())->post(route('addresses.store'), [])->assertSessionHasErrors(['title' => 'Başlık zorunlu.']);
+});
+
+test('100 örnek ürünün her birinin görseli farklıdır', function () {
+    $this->seed(DatabaseSeeder::class);
+    $urls = Product::with(['category', 'media'])->get()->map(fn (Product $product) => $product->thumbUrl());
+
+    expect($urls)->toHaveCount(100)->and($urls->unique())->toHaveCount(100)
+        ->and(Product::whereNotIn('name', array_keys(StockPhotos::PRODUCTS))->count())->toBe(0);
 });
